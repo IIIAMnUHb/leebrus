@@ -46,10 +46,15 @@ function dueIn(date, today) {
   return null;
 }
 
-const RANGES = {
-  upcoming: (today) => ({ from: fmt(addDays(today, -7)), to: fmt(addDays(today, 60)) }),
-  past: (today) => ({ from: fmt(addDays(today, -120)), to: fmt(addDays(today, -1)) }),
-};
+/**
+ * One request for the whole school year (1 September → 60 days ahead), split here into
+ * "Do zrobienia" and "Minione". Synergia refuses a filter that starts before the school year,
+ * so the start is never earlier than 1 September.
+ */
+function schoolYearRange(today) {
+  const year = today.getMonth() >= 7 ? today.getFullYear() : today.getFullYear() - 1; // from August on
+  return { from: `${year}-09-01` > fmt(today) ? fmt(addDays(today, -30)) : `${year}-09-01`, to: fmt(addDays(today, 60)) };
+}
 
 export default function Homework() {
   const today = new Date();
@@ -57,7 +62,7 @@ export default function Homework() {
   const [view, setView] = useState("upcoming");
   const [subjectId, setSubjectId] = useState("-1");
   const [open, setOpen] = useState(null);
-  const { from, to } = RANGES[view](today);
+  const { from, to } = schoolYearRange(today);
   const subjects = useApi((signal) => api.homeworkSubjects({ signal }), []);
   const q = useApi((signal) => api.homeworkList({ subjectId, from, to }, { signal }), [subjectId, from, to]);
 
@@ -93,8 +98,9 @@ export default function Homework() {
       </Group>
       <Async q={q} empty={view === "upcoming" ? t.homework.emptyUpcoming : t.homework.emptyPast}>
         {(items) => {
-          const list = view === "upcoming" ? items.filter((h) => !h.to || h.to >= todayStr) : items;
-          if (!list.length) return <Empty>{t.homework.emptyUpcoming}</Empty>;
+          const upcoming = (h) => !h.to || h.to >= todayStr;
+          const list = items.filter((h) => (view === "upcoming" ? upcoming(h) : !upcoming(h)));
+          if (!list.length) return <Empty>{view === "upcoming" ? t.homework.emptyUpcoming : t.homework.emptyPast}</Empty>;
           const sorted = [...list].sort((a, b) => (view === "upcoming" ? a.to.localeCompare(b.to) : b.to.localeCompare(a.to)));
           const byDay = sorted.reduce((acc, h) => ((acc[h.to] ||= []).push(h), acc), {});
           return Object.entries(byDay).map(([date, rows]) => {

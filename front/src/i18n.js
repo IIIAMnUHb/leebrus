@@ -125,7 +125,7 @@ export const t = {
     tomorrow: "jutro",
     inDays: (n) => `za ${n} dni`,
     emptyUpcoming: "Brak zadań domowych do zrobienia",
-    emptyPast: "Brak zadań domowych z ostatnich miesięcy",
+    emptyPast: "Brak minionych zadań domowych w tym roku szkolnym",
   },
   absences: {
     semester: "Semestr",
