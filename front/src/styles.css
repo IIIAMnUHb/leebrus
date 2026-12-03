@@ -596,3 +596,4 @@ a.widget { transition: transform 0.35s var(--spring); }
 /* departure known only from the timetable (no live GPS prediction) */
 .eta.eta-scheduled, .widget-buses .eta.eta-scheduled { color: var(--label); }
 .eta-scheduled b { font-weight: 500; }
+.capsule-gray { background: color-mix(in srgb, var(--gray) 16%, transparent); color: var(--gray-text); }

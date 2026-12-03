@@ -14,7 +14,6 @@ const glyph = (d) => (
 );
 
 const ITEMS = [
-  { to: "/homework", label: t.nav.homework, color: "orange", key: "homework", d: "M5 3h10v14H5zM8 7h4M8 10h4M8 13h2" },
   { to: "/absences", label: t.nav.absences, color: "green", key: "absence", d: "M4 10.5l4 4 8-9" },
   { to: "/calendar", label: t.nav.calendar, color: "red", key: "calendar", d: "M3 5h14v12H3zM3 9h14M7 3v3M13 3v3" },
   { to: "/messages", label: t.nav.messages, color: "blue", key: "inbox", d: "M3 5h14v10H3zM3 5l7 6 7-6" },

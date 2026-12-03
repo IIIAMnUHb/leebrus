@@ -39,6 +39,23 @@ function isNoAccessPage(html) {
   return typeof html === "string" && /Brak dost(ę|&#281;|&eogon;)pu/i.test(html) && !/wyloguj/i.test(html);
 }
 
+/**
+ * Rows of Synergia's "Zadania domowe" table (moje_zadania). librus-api's own parser crashes
+ * on the whole list when one row has no "podgląd" button; here such rows are skipped.
+ * Columns: przedmiot, nauczyciel, temat, kategoria, data udostępnienia, -, termin, -, status, podgląd.
+ */
+function parseHomeworkRows($) {
+  const out = [];
+  $("table.decorated.myHomeworkTable tbody tr").each((_, row) => {
+    const td = $(row).children("td");
+    const link = /\/podglad\/(\d+)/.exec($(row).html() || "");
+    if (!link || td.length < 7) return;
+    const cell = (i) => $(td[i]).text().replace(/\s+/g, " ").trim();
+    out.push({ id: Number(link[1]), subject: cell(0), user: cell(1), title: cell(2), type: cell(3), from: cell(4), to: cell(6), status: cell(8) });
+  });
+  return out;
+}
+
 class ProxiedLibrus extends Librus {
   /**
    * @param {object} opts
@@ -49,6 +66,15 @@ class ProxiedLibrus extends Librus {
   constructor({ proxy = null, cookies = null, timeoutMs = 30000 } = {}) {
     const jar = cookies ? CookieJar.deserializeSync(cookies) : new CookieJar();
     super(undefined, { requestTimeout: timeoutMs, proxy, jar });
+    // Read-only "Zadania domowe": a list parser that tolerates odd rows (see parseHomeworkRows).
+    this.homework.listHomework = (subjectId, from, to) => {
+      const form = new FormData();
+      form.append("dataOd", from);
+      form.append("dataDo", to);
+      form.append("przedmiot", String(subjectId));
+      form.append("submitFiltr", "Filtruj");
+      return this._request("post", "moje_zadania", form).then(parseHomeworkRows);
+    };
   }
 
   // Called from the parent constructor (this.options is already set, `this.cookie` too).
@@ -136,4 +162,4 @@ class ProxiedLibrus extends Librus {
   }
 }
 
-module.exports = { ProxiedLibrus, isNoAccessPage, LibrusRestError };
+module.exports = { ProxiedLibrus, parseHomeworkRows, isNoAccessPage, LibrusRestError };

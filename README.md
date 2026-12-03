@@ -12,7 +12,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-50%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-52%20passing-brightgreen)
 
 </div>
 
@@ -41,7 +41,8 @@
 | **Plan lekcji** | Неделя как в Календаре iOS, замены и отмены, **у каждого прошедшего урока — отметка посещаемости** («obecny», «nieobecny», «spóźniony»…) |
 | **Oceny** | Оценки по семестрам, **средняя за семестр** и «przewidywana średnia na świadectwie», средняя по каждому предмету, семестровые и предложенные оценки |
 | **Frekwencja** | Процент посещаемости (кольцо, как в «Активности»), по каждому предмету, список пропусков с деталями; I / II семестр / весь год |
-| **Zadania, Terminarz, Wiadomości** | Домашние задания, календарь, сообщения с вложениями, объявления |
+| **Zadania domowe** | Отдельная вкладка, только просмотр: «Do zrobienia» с подписью «jutro / za 3 dni» и «Minione», фильтр по предмету, полный текст задания |
+| **Terminarz, Wiadomości** | Календарь, сообщения с вложениями, объявления |
 
 ### 🚌 Автобусы MZDiK Radom (без входа)
 
@@ -95,7 +96,7 @@ cd ../front
 npm install && npm run dev           # фронт на :5173, /api проксируется на :3000
 ```
 
-Тесты: `cd back && npm test` — 50 тестов: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
+Тесты: `cd back && npm test` — 52 теста: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
 
 </details>
 

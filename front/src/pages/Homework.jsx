@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { api } from "../api/client.js";
-import { Async, Fields } from "../components/Async.jsx";
-import { Group, Row, Screen, Sheet } from "../components/ios.jsx";
+import { Async, Empty, Fields } from "../components/Async.jsx";
+import { Group, Row, Screen, Segmented, Sheet } from "../components/ios.jsx";
 import { useApi } from "../lib/useApi.js";
 import { addDays, fmt, parse } from "../lib/dates.js";
 import { subjectColor } from "../lib/colors.js";
 import { t } from "../i18n.js";
+
+// Read-only view of Synergia's "Zadania domowe": no submitting, no marking as done.
 
 function HomeworkSheet({ item, onClose }) {
   const q = useApi((signal) => api.homework(item.id, { signal }), [item.id]);
@@ -16,7 +18,14 @@ function HomeworkSheet({ item, onClose }) {
           <Fields
             data={d}
             long={["content"]}
-            labels={{ title: "Temat", teacher: t.grades.fields.teacher, type: t.calendar.fields.type, from: t.homework.from, to: t.homework.deadline, content: t.calendar.fields.description }}
+            labels={{
+              title: t.homework.topic,
+              teacher: t.grades.fields.teacher,
+              type: t.calendar.fields.type,
+              from: t.homework.given,
+              to: t.homework.deadline,
+              content: t.calendar.fields.description,
+            }}
           />
         )}
       </Async>
@@ -26,20 +35,51 @@ function HomeworkSheet({ item, onClose }) {
 
 const dayTitle = (s) => parse(s)?.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }) || s;
 
+/** "jutro", "za 3 dni", "dziś" — how far the deadline is. */
+function dueIn(date, today) {
+  const d = parse(date);
+  if (!d) return null;
+  const days = Math.round((d - parse(today)) / 86400000);
+  if (days === 0) return t.homework.today;
+  if (days === 1) return t.homework.tomorrow;
+  if (days > 1) return t.homework.inDays(days);
+  return null;
+}
+
+const RANGES = {
+  upcoming: (today) => ({ from: fmt(addDays(today, -7)), to: fmt(addDays(today, 60)) }),
+  past: (today) => ({ from: fmt(addDays(today, -120)), to: fmt(addDays(today, -1)) }),
+};
+
 export default function Homework() {
   const today = new Date();
-  const [filter, setFilter] = useState({ subjectId: "-1", from: fmt(addDays(today, -14)), to: fmt(addDays(today, 30)) });
+  const todayStr = fmt(today);
+  const [view, setView] = useState("upcoming");
+  const [subjectId, setSubjectId] = useState("-1");
   const [open, setOpen] = useState(null);
+  const { from, to } = RANGES[view](today);
   const subjects = useApi((signal) => api.homeworkSubjects({ signal }), []);
-  const q = useApi((signal) => api.homeworkList(filter, { signal }), [filter.subjectId, filter.from, filter.to]);
-  const set = (patch) => setFilter((f) => ({ ...f, ...patch }));
+  const q = useApi((signal) => api.homeworkList({ subjectId, from, to }, { signal }), [subjectId, from, to]);
 
   return (
-    <Screen title={t.nav.homework} back={{ to: "/more", label: t.nav.more }}>
+    <Screen
+      title={t.homework.title}
+      toolbar={
+        <Segmented
+          label={t.homework.title}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "upcoming", label: t.homework.upcoming },
+            { value: "past", label: t.homework.past },
+          ]}
+        />
+      }
+    >
       <Group>
         <label className="row row-input">
           <span className="row-title">{t.homework.subject}</span>
-          <select value={filter.subjectId} onChange={(e) => set({ subjectId: e.target.value })}>
+          <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
             <option value="-1">{t.homework.all}</option>
             {(subjects.data || [])
               .filter((s) => s.id > 0)
@@ -50,33 +90,30 @@ export default function Homework() {
               ))}
           </select>
         </label>
-        <label className="row row-input">
-          <span className="row-title">{t.homework.from}</span>
-          <input type="date" onClick={(e) => e.currentTarget.showPicker?.()} value={filter.from} max={filter.to} onChange={(e) => e.target.value && set({ from: e.target.value })} />
-        </label>
-        <label className="row row-input">
-          <span className="row-title">{t.homework.to}</span>
-          <input type="date" onClick={(e) => e.currentTarget.showPicker?.()} value={filter.to} min={filter.from} onChange={(e) => e.target.value && set({ to: e.target.value })} />
-        </label>
       </Group>
-      <Async q={q}>
+      <Async q={q} empty={view === "upcoming" ? t.homework.emptyUpcoming : t.homework.emptyPast}>
         {(items) => {
-          const byDay = [...items]
-            .sort((a, b) => a.to.localeCompare(b.to))
-            .reduce((acc, h) => ((acc[h.to] ||= []).push(h), acc), {});
-          return Object.entries(byDay).map(([date, list]) => (
-            <Group key={date} header={`${t.homework.deadline}: ${dayTitle(date)}`}>
-              {list.map((h) => (
-                <Row
-                  key={h.id}
-                  onClick={() => setOpen(h)}
-                  leading={<span className="subject-dot" style={{ background: `var(--${subjectColor(h.subject)})` }} />}
-                  title={h.title || h.subject}
-                  subtitle={`${h.subject}, ${h.type}`}
-                />
-              ))}
-            </Group>
-          ));
+          const list = view === "upcoming" ? items.filter((h) => !h.to || h.to >= todayStr) : items;
+          if (!list.length) return <Empty>{t.homework.emptyUpcoming}</Empty>;
+          const sorted = [...list].sort((a, b) => (view === "upcoming" ? a.to.localeCompare(b.to) : b.to.localeCompare(a.to)));
+          const byDay = sorted.reduce((acc, h) => ((acc[h.to] ||= []).push(h), acc), {});
+          return Object.entries(byDay).map(([date, rows]) => {
+            const soon = view === "upcoming" ? dueIn(date, todayStr) : null;
+            return (
+              <Group key={date} header={`${t.homework.deadline}: ${dayTitle(date)}${soon ? ` (${soon})` : ""}`}>
+                {rows.map((h) => (
+                  <Row
+                    key={h.id}
+                    onClick={() => setOpen(h)}
+                    leading={<span className="subject-dot" style={{ background: `var(--${subjectColor(h.subject)})` }} />}
+                    title={h.title || h.subject}
+                    subtitle={[h.subject, h.type].filter(Boolean).join(", ")}
+                    accessory={h.status ? <span className="capsule capsule-gray">{h.status}</span> : null}
+                  />
+                ))}
+              </Group>
+            );
+          });
         }}
       </Async>
       {open && <HomeworkSheet item={open} onClose={() => setOpen(null)} />}

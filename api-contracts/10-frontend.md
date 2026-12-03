@@ -40,12 +40,12 @@ React 18 + React Router 6 + Vite. Без UI-фреймворков и без с�
 | `/buses` | все | Autobusy | Поиск, избранные, все остановки | `/buses/stops` |
 | `/buses/:id` | все | Autobusy | Табло остановки, звезда «в избранное» | `/buses/stops/:id/departures` |
 | `/more` | auth | Więcej | Список разделов + аккаунт и выход | `/librus/overview` (бейджи) |
-| `/homework` | auth | Więcej | Фильтр предмет/даты, задания по сроку, лист с текстом | `/librus/homework*` |
+| `/homework` | auth | Zadania (вкладка) | «Zadania domowe», **только просмотр** (сдавать задания нельзя). Сегменты «Do zrobienia» (срок с сегодня, на 60 дней вперёд, ближайшие сверху, «dziś / jutro / za N dni») и «Minione» (120 дней назад, новые сверху); фильтр по предмету; лист с текстом задания | `/librus/homework*` |
 | `/absences` | auth | Więcej | Сегменты «Procent obecności / Nieobecności» и «Semestr 1 / Semestr 2 / Cały rok». Проценты: кольцо с общей посещаемостью, счётчики, список предметов (худшие сверху) с полосой. Список: дни с отметками кроме `ob`, лист с деталями отметки | `/librus/absences` |
 | `/calendar` | auth | Więcej | Месяц, события по дням, лист с деталями | `/librus/calendar*` |
 | `/messages?tab=&id=` | auth | Więcej | Сегменты «Odebrane / Wysłane / Ogłoszenia», письмо, вложения | `/librus/messages*`, `/librus/announcements`, `/librus/attachments` |
 
-Панель вкладок: для гостя — «Autobusy» и «Zaloguj», после входа — Start / Plan lekcji / Oceny / Autobusy / Więcej.
+Панель вкладок: для гостя — «Autobusy» и «Zaloguj», после входа — Start / Plan lekcji / Oceny / Zadania / Autobusy / Więcej.
 
 \* `/librus/me` — если `mt.user` уже есть, не обязателен.
 
