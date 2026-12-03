@@ -1,0 +1,139 @@
+"use strict";
+// librus-api, extended so that every request goes through a SOCKS proxy.
+//
+// Upstream builds its axios instance with axios-cookiejar-support, which refuses
+// custom http(s) agents. We override _initializeCaller() and attach cookie-aware
+// agents ourselves (http-cookie-agent wrapping socks-proxy-agent), keeping all of
+// the library's auth flow and HTML parsers untouched.
+
+const axios = require("axios");
+const { CookieJar } = require("tough-cookie");
+const { createCookieAgent, HttpCookieAgent, HttpsCookieAgent } = require("http-cookie-agent/http");
+const { SocksProxyAgent } = require("socks-proxy-agent");
+const Librus = require("librus-api");
+const { LibrusSessionExpired } = require("../errors");
+
+const SocksCookieAgent = createCookieAgent(SocksProxyAgent);
+const PAGE_URL = "https://synergia.librus.pl";
+const USER_AGENT =
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+// Librus REST API, the same JSON API Szkolny.eu reads (Attendances, Grades, …), reached through
+// the Synergia web gateway with the web session: GET /refreshToken turns the DZIENNIKSID session
+// into an `oauth_token` cookie that /gateway/api/2.0 accepts. (api.librus.pl/OAuth/Token with
+// grant_type=password, which Szkolny used for Synergia logins, now answers unsupported_grant_type.)
+const REST_URL = `${PAGE_URL}/gateway/api/2.0`;
+const REST_REFRESH_URL = `${PAGE_URL}/refreshToken`;
+
+class LibrusRestError extends Error {
+  constructor(code, status) {
+    super(`Librus REST API: ${code}`);
+    this.name = "LibrusRestError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/** Synergia answers 200 + "Brak dostępu" (no access) when the session is gone. */
+function isNoAccessPage(html) {
+  return typeof html === "string" && /Brak dost(ę|&#281;|&eogon;)pu/i.test(html) && !/wyloguj/i.test(html);
+}
+
+class ProxiedLibrus extends Librus {
+  /**
+   * @param {object} opts
+   * @param {string|null} opts.proxy   socks5://user:pass@host:port or null for direct
+   * @param {object|null} opts.cookies tough-cookie serialized jar to restore
+   * @param {number} opts.timeoutMs
+   */
+  constructor({ proxy = null, cookies = null, timeoutMs = 30000 } = {}) {
+    const jar = cookies ? CookieJar.deserializeSync(cookies) : new CookieJar();
+    super(undefined, { requestTimeout: timeoutMs, proxy, jar });
+  }
+
+  // Called from the parent constructor (this.options is already set, `this.cookie` too).
+  async _initializeCaller() {
+    // Upstream put "TestCookie" into its own fresh jar; use ours (possibly restored) instead.
+    if (this.options.jar) this.cookie = this.options.jar;
+    const jar = this.cookie;
+    if (!jar.getCookiesSync(PAGE_URL).some((c) => c.key === "TestCookie")) {
+      jar.setCookieSync("TestCookie=1", PAGE_URL);
+    }
+    const proxy = this.options.proxy;
+    const agentOpts = { cookies: { jar }, keepAlive: true };
+    const httpAgent = proxy ? new SocksCookieAgent(proxy, agentOpts) : new HttpCookieAgent(agentOpts);
+    const httpsAgent = proxy ? new SocksCookieAgent(proxy, agentOpts) : new HttpsCookieAgent(agentOpts);
+    this.caller = axios.create({
+      httpAgent,
+      httpsAgent,
+      proxy: false, // never pick up HTTP(S)_PROXY from env: traffic goes through our SOCKS agent
+      timeout: this.options.requestTimeout,
+      maxContentLength: 10 * 1024 * 1024,
+      maxBodyLength: 1024 * 1024,
+      headers: { "User-Agent": USER_AGENT, Referer: "https://portal.librus.pl/rodzina/synergia/loguj" },
+    });
+  }
+
+  async authorize(login, pass) {
+    await this._callerReady;
+    return super.authorize(login, pass);
+  }
+
+  /** Same as upstream, plus detection of an expired Synergia session. */
+  async _request(method, apiFunction, data) {
+    await this._callerReady;
+    const url = apiFunction.startsWith("https://") ? apiFunction : `${PAGE_URL}/${apiFunction}`;
+    const res = await this.caller.request({ method, url, data });
+    if (isNoAccessPage(res.data)) throw new LibrusSessionExpired();
+    return Librus._loadDocument(res.data);
+  }
+
+  async _restRefresh() {
+    await this.caller.get(REST_REFRESH_URL, { validateStatus: () => true });
+  }
+
+  /**
+   * GET gateway/api/2.0/<endpoint> → parsed JSON.
+   * 401: refresh the gateway token once; still 401 → the Synergia session itself is gone
+   * (LibrusSessionExpired, so LibrusService logs in again and retries).
+   */
+  async restGet(endpoint) {
+    await this._callerReady;
+    const hasToken = () => this.cookie.getCookiesSync(`${REST_URL}/`).some((c) => c.key === "oauth_token");
+    if (!hasToken()) await this._restRefresh();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await this.caller.get(`${REST_URL}/${endpoint}`, {
+        headers: { Accept: "application/json" },
+        validateStatus: () => true,
+      });
+      if (res.status === 401) {
+        if (attempt === 0) {
+          await this._restRefresh();
+          continue;
+        }
+        throw new LibrusSessionExpired();
+      }
+      if (res.status !== 200 || !res.data || typeof res.data !== "object") {
+        throw new LibrusRestError(res.data?.Code || res.data?.Message || `http_${res.status}`, res.status);
+      }
+      return res.data;
+    }
+    throw new LibrusSessionExpired();
+  }
+
+  /** Raw attendance page (parsed by ./attendance.js; librus-api's getAbsences mis-groups semesters). */
+  getAttendancePage() {
+    return this._request("get", "przegladaj_nb/uczen");
+  }
+
+  async _getFile(path) {
+    await this._callerReady;
+    return super._getFile(path);
+  }
+
+  serializeCookies() {
+    return this.cookie.serializeSync();
+  }
+}
+
+module.exports = { ProxiedLibrus, isNoAccessPage, LibrusRestError };

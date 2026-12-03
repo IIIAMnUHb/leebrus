@@ -1,0 +1,23 @@
+# dependencies & builds
+node_modules/
+front/dist/
+*.log
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# local notes and scratch files (SMALL_README.md holds proxy credentials)
+SMALL_README.md
+test.js
+test.html
+*.tar.gz
+
+# third-party project used only as a reference
+szkolny-android/
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/

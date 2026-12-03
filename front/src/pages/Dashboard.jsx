@@ -1,0 +1,267 @@
+import { Link } from "react-router-dom";
+import { api } from "../api/client.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { Async } from "../components/Async.jsx";
+import { Eta, LineBadge, splitEta, useDepartures } from "../components/Departures.jsx";
+import { Group, Row, Screen, Spinner } from "../components/ios.jsx";
+import { InstallBanner } from "../components/Install.jsx";
+import { useApi } from "../lib/useApi.js";
+import { storage } from "../lib/storage.js";
+import { useFavStops } from "../lib/favorites.js";
+import { matchesPin, pinKey, usePinnedBuses } from "../lib/pins.js";
+import { fmt } from "../lib/dates.js";
+import { dayLessons, roomLabel } from "../lib/lessons.js";
+import { absenceColor, subjectColor } from "../lib/colors.js";
+import { currentSemester, fmtPercent, percentColor } from "../lib/attendance.js";
+import { t } from "../i18n.js";
+
+const NOTIF_LINKS = {
+  grades: "/grades",
+  absence: "/absences",
+  inbox: "/messages",
+  announcements: "/messages?tab=announcements",
+  calendar: "/calendar",
+  homework: "/homework",
+};
+
+function LuckyWidget({ overview }) {
+  const n = overview.data?.luckyNumber;
+  return (
+    <div className="widget widget-lucky">
+      <span className="widget-label">{t.home.lucky}</span>
+      <span className="widget-number">{overview.data === undefined ? <Spinner /> : n ?? "–"}</span>
+    </div>
+  );
+}
+
+function NextLessonWidget({ week }) {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const lessons = week.data ? dayLessons(week.data, fmt(now)) : [];
+  const upcoming = lessons.filter((x) => !x.h || x.h.endMin > minutes);
+  const next = upcoming[0];
+  const isNow = next?.h && next.h.startMin <= minutes;
+
+  return (
+    <Link to="/timetable" className="widget widget-lesson" style={next ? { "--accent": `var(--${subjectColor(next.l.subject)})` } : undefined}>
+      <span className="widget-label">{isNow ? t.home.now : t.home.nextLesson}</span>
+      {week.data === undefined ? (
+        <Spinner />
+      ) : next ? (
+        <>
+          <span className="widget-title">{next.l.subject}</span>
+          <span className="widget-sub">
+            {next.h ? `${next.h.start}–${next.h.end}` : next.hour}
+            {next.l.room && `, ${roomLabel(next.l.room)}`}
+          </span>
+          <span className="widget-foot">{t.home.lessonsLeft.replace("{n}", upcoming.length)}</span>
+        </>
+      ) : (
+        <span className="widget-title muted">{lessons.length ? t.home.afterLessons : t.home.noLessons}</span>
+      )}
+    </Link>
+  );
+}
+
+/** Attendance this semester: % present and counts of marks other than "ob"; links to /absences. */
+function AttendanceWidget() {
+  const q = useApi((signal) => api.absences({ signal }), []);
+  let body;
+  if (q.error) body = <span className="widget-sub">{t.home.attendanceError}</span>;
+  else if (!q.data) body = <Spinner />;
+  else {
+    const sem = currentSemester(q.data);
+    const st = q.data.stats.semesters[sem];
+    const counts = {};
+    for (const d of q.data.semesters[sem])
+      for (const e of d.entries)
+        if (e.type.toLowerCase() !== "ob") (counts[e.type] ||= { n: 0, kind: e.kind }).n++;
+    const order = Object.entries(counts).sort((a, b) => b[1].n - a[1].n);
+    body = (
+      <div className="attendance-body">
+        {st.percent != null && <span className={`attendance-percent tint-${percentColor(st.percent)}`}>{fmtPercent(st.percent)}</span>}
+        {order.length === 0 ? (
+          <span className="widget-sub">{t.absences.noAbsences}</span>
+        ) : (
+          <ul className="attendance-counts">
+            {order.map(([type, { n, kind }]) => (
+              <li key={type}>
+                <span className={`grade-pill tint-${absenceColor(type, kind)}`}>{type}</span>
+                <b>{n}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+  return (
+    <Link to="/absences" className="widget widget-wide widget-attendance">
+      <span className="widget-label">
+        {t.nav.absences}
+        <span className="widget-label-sub"> · {t.home.thisSemester}</span>
+      </span>
+      {body}
+    </Link>
+  );
+}
+
+function BusWidget({ stopId }) {
+  const q = useDepartures(stopId);
+  const rows = q.data?.departures.slice(0, 3) || [];
+  return (
+    <Link to={`/buses/${stopId}`} className="widget widget-bus">
+      <span className="widget-label">{q.data?.stop.name || t.buses.nextBus}</span>
+      {q.data === undefined ? (
+        q.error ? <span className="widget-sub">{t.errors.BUSES_UNAVAILABLE}</span> : <Spinner />
+      ) : rows.length === 0 ? (
+        <span className="widget-sub">{t.buses.noDepartures}</span>
+      ) : (
+        <ul className="widget-buses">
+          {rows.map((r, i) => (
+            <li key={`${r.line}-${i}`}>
+              <LineBadge line={r.line} />
+              <span className="widget-dir">{r.direction}</span>
+              <Eta d={r} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Link>
+  );
+}
+
+/** One widget per pinned bus: nearest departure of that line + the next one. */
+function PinnedBusWidget({ pin, q }) {
+  const stopName = q.data?.stop.name;
+  const matches = (q.data?.departures || []).filter((d) => matchesPin(pin, d));
+  const [first, second] = matches;
+  const eta = first && splitEta(first);
+  const showTime = first && first.time && first.time !== first.inText;
+
+  return (
+    <Link
+      to={`/buses/${pin.stopId}`}
+      className="widget widget-pin"
+      aria-label={`${t.buses.lineTo.replace("{line}", pin.line).replace("{dir}", pin.direction)}, ${stopName || ""}`}
+    >
+      <span className="pin-head">
+        <LineBadge line={pin.line} />
+        <span className="pin-dir">{pin.direction || `Linia ${pin.line}`}</span>
+      </span>
+      <span className="pin-stop">{stopName || "…"}</span>
+      {q.data === undefined ? (
+        q.error ? <span className="pin-none">{t.errors.BUSES_UNAVAILABLE}</span> : <Spinner />
+      ) : !first ? (
+        <span className="pin-none">{t.buses.noneSoon}</span>
+      ) : (
+        <span className="pin-when">
+          <span className="pin-eta">
+            <b>{eta.value}</b>
+            {eta.unit && <small>{eta.unit}</small>}
+          </span>
+          <span className="pin-times">
+            {showTime && `${t.buses.at} ${first.time}`}
+            {showTime && second && <br />}
+            {second && `${t.buses.next} ${second.time || second.inText}`}
+          </span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** Fetches a stop once and renders the widgets of all buses pinned at it. */
+function PinnedStop({ stopId, pins }) {
+  const q = useDepartures(stopId);
+  return pins.map((p) => <PinnedBusWidget key={pinKey(p)} pin={p} q={q} />);
+}
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const overview = useApi((signal) => api.overview({ signal }), []);
+  const week = useApi((signal) => api.timetable(undefined, { signal }), []);
+  const fav = useFavStops();
+  const { pins } = usePinnedBuses();
+  const pinsByStop = pins.reduce((acc, p) => ((acc[p.stopId] ||= []).push(p), acc), {});
+  const today = fmt(new Date());
+  const firstName = user?.nameSurname?.split(" ")[0];
+  const dateLine = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+
+  return (
+    <Screen title={firstName ? `${t.home.hello}, ${firstName}` : t.home.hello}>
+      <p className="screen-caption">
+        {dateLine}
+        {user?.class && `, klasa ${user.class}`}
+      </p>
+
+      <InstallBanner />
+
+      <div className="widgets">
+        <LuckyWidget overview={overview} />
+        <NextLessonWidget week={week} />
+        {storage.getHomeAttendance() && <AttendanceWidget />}
+        {Object.entries(pinsByStop).map(([stopId, list]) => (
+          <PinnedStop key={stopId} stopId={stopId} pins={list} />
+        ))}
+        {pins.length > 0 && pins.length % 2 === 1 && (
+          <Link to="/buses" className="widget widget-add">
+            <span aria-hidden="true">+</span>
+            <small>{t.buses.addBus}</small>
+          </Link>
+        )}
+        {fav.ids[0] ? (
+          <BusWidget stopId={fav.ids[0]} />
+        ) : pins.length === 0 ? (
+          <Link to="/buses" className="widget widget-bus widget-empty">
+            <span className="widget-label">{t.buses.nextBus}</span>
+            <span className="widget-sub">{t.buses.pinEmpty}</span>
+          </Link>
+        ) : null}
+      </div>
+
+      <Async q={overview} isEmpty={() => false}>
+        {(o) => {
+          const items = Object.entries(o.notifications).filter(([, n]) => n > 0);
+          return (
+            <Group header={t.home.news}>
+              {items.length === 0 ? (
+                <Row title={t.home.nothingNew} className="row-muted" />
+              ) : (
+                items.map(([k, n]) => (
+                  <Row key={k} to={NOTIF_LINKS[k]} title={t.home.notif[k]} accessory={<span className="badge">{n}</span>} />
+                ))
+              )}
+            </Group>
+          );
+        }}
+      </Async>
+
+      <Async q={week} isEmpty={() => false}>
+        {(w) => {
+          const lessons = dayLessons(w, today);
+          return (
+            <Group header={t.home.todayLessons}>
+              {lessons.length === 0 ? (
+                <Row title={t.home.noLessons} className="row-muted" />
+              ) : (
+                lessons.map(({ l, h, hour, i }) => (
+                  <Row
+                    key={i}
+                    to="/timetable"
+                    leading={<span className="time-col">{h ? <>{h.start}<small>{h.end}</small></> : hour}</span>}
+                    title={<><span className="subject-bar" style={{ background: `var(--${subjectColor(l.subject)})` }} />{l.subject}</>}
+                    subtitle={roomLabel(l.room) || null}
+                    tone={l.cancelled ? "cancelled" : undefined}
+                    accessory={l.flag ? <span className="capsule">{l.flag}</span> : null}
+                    chevron={false}
+                  />
+                ))
+              )}
+            </Group>
+          );
+        }}
+      </Async>
+    </Screen>
+  );
+}
