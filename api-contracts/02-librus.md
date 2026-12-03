@@ -173,15 +173,12 @@
 - `subjects` — по предмету (без предмета → `"Inne"`), худшие сверху.
 - `stats.presenceListed: false` — нет ни одной отметки присутствия (школа их не показывает) → все `percent` = `null`.
 
-## GET `/librus/homework/subjects`
-
-```json
-[{ "id": -1, "name": "Wszystkie" }, { "id": 24374, "name": "Matematyka" }]
-```
-
 ## GET `/librus/homework?subjectId=&from=&to=`
 
-Только чтение модуля «Zadania domowe» (`moje_zadania`). Строки без ссылки `podglad/<id>` пропускаются, а не ломают весь список.
+Только чтение модуля «Zadania domowe». Источник, как в Szkolny.eu:
+
+1. JSON API `HomeWorkAssignments` через шлюз Synergia (как frekwencja): весь учебный год сразу, с текстом задания (`content`); предмет — `Subject` или `Lesson → Subject`, учитель — `Teacher` → `Users`. Фильтр `subjectId` здесь не применяется (фронт фильтрует по названию предмета сам), `from`/`to` фильтруют по сроку.
+2. Если шлюз недоступен — HTML `moje_zadania` с фильтром Synergia (`content: null`, текст — через `/homework/:id`). Строки без ссылки `podglad/<id>` пропускаются. Synergia не принимает `from` раньше начала учебного года.
 
 
 | Параметр | По умолчанию | Правила |
@@ -193,7 +190,7 @@
 ```json
 [
   { "id": 257478, "subject": "Matematyka", "teacher": "Anna Nowak", "title": "Zadania 1-5",
-    "type": "Zadanie domowe", "from": "2026-12-01", "to": "2026-12-08", "status": "Nieprzeczytane" }
+    "type": "Zadanie domowe", "from": "2026-12-01", "to": "2026-12-08", "status": "", "content": "str. 45, zad. 1–5" }
 ]
 ```
 

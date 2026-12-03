@@ -70,7 +70,6 @@ export const api = {
   grades: (o) => L("/grades", o),
   grade: (id, kind, o) => L(`/grades/${id}${qs({ kind })}`, o),
   absences: (o) => L("/absences", o),
-  homeworkSubjects: (o) => L("/homework/subjects", o),
   homeworkList: (params, o) => L(`/homework${qs(params)}`, o),
   homework: (id, o) => L(`/homework/${id}`, o),
   calendar: (month, year, o) => L(`/calendar${qs({ month, year })}`, o),

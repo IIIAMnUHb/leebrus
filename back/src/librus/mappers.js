@@ -101,12 +101,6 @@ function grade(raw) {
   };
 }
 
-function subjects(raw) {
-  return arr(raw)
-    .filter((s) => s && int(s.id) !== null)
-    .map((s) => ({ id: int(s.id), name: str(s.name) }));
-}
-
 function homeworkList(raw) {
   return arr(raw)
     .filter((h) => h && int(h.id) !== null)
@@ -191,7 +185,6 @@ module.exports = {
   timetable,
   grades,
   grade,
-  subjects,
   homeworkList,
   homework,
   calendar,

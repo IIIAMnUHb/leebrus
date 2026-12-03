@@ -1,5 +1,6 @@
 "use strict";
 const express = require("express");
+const { loadHomework } = require("../librus/homework");
 const { loadAttendance } = require("../librus/attendance");
 const { averagesFromRest, mergeAverages } = require("../librus/averages");
 const { rateLimit } = require("express-rate-limit");
@@ -101,10 +102,6 @@ module.exports = function librusRoutes({ librus }) {
     res.json(await call(req, "absences", async (c) => loadAttendance(c, librus.log)));
   });
 
-  r.get("/homework/subjects", async (req, res) => {
-    res.json(await call(req, "hw-subjects", async (c) => m.subjects(await c.homework.listSubjects())));
-  });
-
   r.get("/homework", async (req, res) => {
     const c = new Checker();
     const today = new Date();
@@ -114,7 +111,12 @@ module.exports = function librusRoutes({ librus }) {
     if (from && to && (to < from || daysBetween(from, to) > 366)) c.fail("to", "must be >= from and within 366 days");
     c.done();
     const key = `hw:${subjectId}:${fmt(from)}:${fmt(to)}`;
-    res.json(await call(req, key, async (cl) => m.homeworkList(await cl.homework.listHomework(subjectId, fmt(from), fmt(to)))));
+    res.json(
+      await call(req, key, async (cl) => {
+        const r = await loadHomework(cl, { subjectId, from: fmt(from), to: fmt(to) }, librus.log);
+        return r.source === "api" ? r.items : m.homeworkList(r.items).map((h) => ({ ...h, content: null }));
+      })
+    );
   });
 
   r.get("/homework/:id", async (req, res) => {

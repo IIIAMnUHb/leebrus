@@ -9,27 +9,30 @@ import { t } from "../i18n.js";
 
 // Read-only view of Synergia's "Zadania domowe": no submitting, no marking as done.
 
+const LABELS = {
+  title: t.homework.topic,
+  teacher: t.grades.fields.teacher,
+  type: t.calendar.fields.type,
+  from: t.homework.given,
+  to: t.homework.deadline,
+  content: t.calendar.fields.description,
+};
+
+/** The JSON API already sends the text with the list; only the HTML fallback needs a request. */
 function HomeworkSheet({ item, onClose }) {
-  const q = useApi((signal) => api.homework(item.id, { signal }), [item.id]);
   return (
     <Sheet title={item.subject} onClose={onClose}>
-      <Async q={q}>
-        {(d) => (
-          <Fields
-            data={d}
-            long={["content"]}
-            labels={{
-              title: t.homework.topic,
-              teacher: t.grades.fields.teacher,
-              type: t.calendar.fields.type,
-              from: t.homework.given,
-              to: t.homework.deadline,
-              content: t.calendar.fields.description,
-            }}
-          />
-        )}
-      </Async>
+      {item.content != null ? <Fields data={item} long={["content"]} labels={LABELS} /> : <HomeworkDetail id={item.id} />}
     </Sheet>
+  );
+}
+
+function HomeworkDetail({ id }) {
+  const q = useApi((signal) => api.homework(id, { signal }), [id]);
+  return (
+    <Async q={q}>
+      {(d) => <Fields data={d} long={["content"]} labels={LABELS} />}
+    </Async>
   );
 }
 
@@ -60,11 +63,11 @@ export default function Homework() {
   const today = new Date();
   const todayStr = fmt(today);
   const [view, setView] = useState("upcoming");
-  const [subjectId, setSubjectId] = useState("-1");
+  const [subject, setSubject] = useState("");
   const [open, setOpen] = useState(null);
   const { from, to } = schoolYearRange(today);
-  const subjects = useApi((signal) => api.homeworkSubjects({ signal }), []);
-  const q = useApi((signal) => api.homeworkList({ subjectId, from, to }, { signal }), [subjectId, from, to]);
+  const q = useApi((signal) => api.homeworkList({ from, to }, { signal }), [from, to]);
+  const subjects = [...new Set((q.data || []).map((h) => h.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pl"));
 
   return (
     <Screen
@@ -84,22 +87,20 @@ export default function Homework() {
       <Group>
         <label className="row row-input">
           <span className="row-title">{t.homework.subject}</span>
-          <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
-            <option value="-1">{t.homework.all}</option>
-            {(subjects.data || [])
-              .filter((s) => s.id > 0)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
+          <select value={subject} onChange={(e) => setSubject(e.target.value)}>
+            <option value="">{t.homework.all}</option>
+            {subjects.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
           </select>
         </label>
       </Group>
       <Async q={q} empty={view === "upcoming" ? t.homework.emptyUpcoming : t.homework.emptyPast}>
         {(items) => {
           const upcoming = (h) => !h.to || h.to >= todayStr;
-          const list = items.filter((h) => (view === "upcoming" ? upcoming(h) : !upcoming(h)));
+          const list = items.filter((h) => (view === "upcoming" ? upcoming(h) : !upcoming(h)) && (!subject || h.subject === subject));
           if (!list.length) return <Empty>{view === "upcoming" ? t.homework.emptyUpcoming : t.homework.emptyPast}</Empty>;
           const sorted = [...list].sort((a, b) => (view === "upcoming" ? a.to.localeCompare(b.to) : b.to.localeCompare(a.to)));
           const byDay = sorted.reduce((acc, h) => ((acc[h.to] ||= []).push(h), acc), {});
