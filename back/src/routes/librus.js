@@ -101,13 +101,6 @@ module.exports = function librusRoutes({ librus }) {
     res.json(await call(req, "absences", async (c) => loadAttendance(c, librus.log)));
   });
 
-  r.get("/absences/:id", async (req, res) => {
-    const c = new Checker();
-    const id = c.intParam("id", req.params.id, { min: 1 });
-    c.done();
-    res.json(orNotFound(await call(req, `absence:${id}`, async (cl) => m.absence(await cl.absence.getAbsence(id))), "Absence"));
-  });
-
   r.get("/homework/subjects", async (req, res) => {
     res.json(await call(req, "hw-subjects", async (c) => m.subjects(await c.homework.listSubjects())));
   });

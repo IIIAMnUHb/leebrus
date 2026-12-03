@@ -101,20 +101,6 @@ function grade(raw) {
   };
 }
 
-function absence(raw) {
-  if (!raw || typeof raw !== "object" || !str(raw.type)) return null;
-  return {
-    type: str(raw.type),
-    category: str(raw.category),
-    date: str(raw.date),
-    subject: str(raw.subject),
-    lessonHour: str(raw.lessonHour),
-    teacher: str(raw.teacher),
-    trip: Boolean(raw.trip),
-    addedBy: str(raw.addedBy),
-  };
-}
-
 function subjects(raw) {
   return arr(raw)
     .filter((s) => s && int(s.id) !== null)
@@ -205,7 +191,6 @@ module.exports = {
   timetable,
   grades,
   grade,
-  absence,
   subjects,
   homeworkList,
   homework,

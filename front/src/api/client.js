@@ -64,15 +64,12 @@ const L = (path, opts) => request(`/librus${path}`, { auth: true, ...opts });
 export const api = {
   login: (login, password) => request("/auth/login", { method: "POST", body: { login, password } }),
   logout: () => request("/auth/logout", { method: "POST", auth: true }),
-  session: () => request("/auth/session", { auth: true }),
 
-  me: (o) => L("/me", o),
   overview: (o) => L("/overview", o),
   timetable: (from, o) => L(`/timetable${qs({ from })}`, o),
   grades: (o) => L("/grades", o),
   grade: (id, kind, o) => L(`/grades/${id}${qs({ kind })}`, o),
   absences: (o) => L("/absences", o),
-  absence: (id, o) => L(`/absences/${id}`, o),
   homeworkSubjects: (o) => L("/homework/subjects", o),
   homeworkList: (params, o) => L(`/homework${qs(params)}`, o),
   homework: (id, o) => L(`/homework/${id}`, o),

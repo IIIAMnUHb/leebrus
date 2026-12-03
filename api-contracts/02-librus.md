@@ -168,19 +168,10 @@
 - `semesters` — 2 массива (I, II) дней, **новые сверху**, отметки дня — по `lessonNo`. В HTML-режиме семестр определяется по заголовкам «Okres 1/2», без них — по дате (сентябрь–январь → I).
 - `type` — символ Librus (`Short` типа: `ob`, `nb`, `u`, `sp`, `zw`, … или свой символ школы). `category` — полное название типа.
 - `kind` — базовый тип (как `Attendance.TYPE_*` в Szkolny): `present` | `late` | `absent` | `excused` | `released` | `unknown`. В REST-режиме — из `StandardType.Id` типа (1 → absent, 2 → late, 3 → excused, 4 → released, иначе present). В HTML-режиме — по символу, затем по названию.
-- `subject`, `lessonNo`, `teacher`, `topic`, `trip` — `null`/`false`, если источник их не дал. `id` — для `/absences/:id` (только HTML-режим даёт настоящие id Synergia).
+- `subject`, `lessonNo`, `teacher`, `topic`, `trip` — `null`/`false`, если источник их не дал. `id` — ключ записи (настоящий id Synergia только в HTML-режиме).
 - `stats.*.lessons` — все отметки, кроме `unknown`. `present = present + late + released` (как в Szkolny), `absent = absent + excused`; `late`, `excused`, `released` — отдельные счётчики. `percent = present / lessons · 100`, 1 знак, `null` при 0 уроков.
 - `subjects` — по предмету (без предмета → `"Inne"`), худшие сверху.
 - `stats.presenceListed: false` — нет ни одной отметки присутствия (школа их не показывает) → все `percent` = `null`.
-
-## GET `/librus/absences/:id`
-
-```json
-{
-  "type": "Nieobecność usprawiedliwiona", "category": "", "date": "2026-10-05", "subject": "Fizyka",
-  "lessonHour": "3", "teacher": "Jan Zieliński", "trip": false, "addedBy": "Jan Zieliński"
-}
-```
 
 ## GET `/librus/homework/subjects`
 

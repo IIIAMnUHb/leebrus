@@ -173,7 +173,7 @@ login + password ──▶ вход в Librus ──▶ token = randomBytes(256)
 │   ├── sw/                 service worker
 │   └── src/                страницы, iOS-компоненты, i18n (польский)
 ├── icons/icon.png          исходник иконки
-├── BUSES.md, STOPS.json    данные по автобусам
+├── STOPS.json              список остановок MZDiK
 └── docs/screenshots/
 ```
 

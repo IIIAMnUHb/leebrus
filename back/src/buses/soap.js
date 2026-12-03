@@ -1,5 +1,5 @@
 "use strict";
-// MZDiK Radom SOAP helpers (see BUSES.md).
+// MZDiK Radom SOAP helpers (PublicService.asmx on rkm.mzdik.radom.pl).
 const { XMLParser } = require("fast-xml-parser");
 
 const ENVELOPE = (body) =>

@@ -4,7 +4,7 @@
 
 Источники:
 - список остановок — `STOPS.json` (698 записей `{ id, name }`, загружается в память при старте);
-- онлайн-отправления — SOAP `CNR_GetRealDepartures` на `http://rkm.mzdik.radom.pl/PublicService.asmx` (см. `BUSES.md`).
+- онлайн-отправления — SOAP `CNR_GetRealDepartures` на `http://rkm.mzdik.radom.pl/PublicService.asmx`.
 
 Токены MZDiK (`cookieToken` = `ASP.NET_SessionId`, `requestToken` = параметр `s`) **получает и хранит сервер**, клиенту они не отдаются. При ответе без `CNR_GetRealDeparturesResult` (токен протух) бэкенд обновляет токены и повторяет запрос один раз. Обновление токенов — single-flight: параллельные запросы с одним протухшим токеном вызывают только одно обновление.
 
