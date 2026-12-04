@@ -9,6 +9,7 @@ import { parseHour, roomLabel } from "../lib/lessons.js";
 import { absenceColor, subjectColor } from "../lib/colors.js";
 import { entriesByDate, matchLessons } from "../lib/attendance.js";
 import { capitalize, eventColor, placeEvents } from "../lib/events.js";
+import { isRunning, useNow } from "../lib/useNow.js";
 import { t } from "../i18n.js";
 
 function WeekStrip({ week, selected, onSelect, onShift }) {
@@ -112,6 +113,7 @@ export default function Timetable() {
   // Terminarz of the week (kartkówki, sprawdziany…); a failure only hides the tags.
   const ev = useApi((signal) => api.events(from, { signal }), [from]);
   const [openEvents, setOpenEvents] = useState(null);
+  const now = useNow();
 
   const shift = (n) => {
     const base = parse(q.data?.from || from) || new Date();
@@ -211,7 +213,8 @@ export default function Timetable() {
                     return (
                       <Row
                         key={i}
-                        className="row-lesson"
+                        className={`row-lesson ${day.date === fmt(now) && !l.cancelled && isRunning(h, now) ? "is-now" : ""}`}
+                    style={{ "--c": `var(--${subjectColor(l.subject)})` }}
                         leading={
                           <span className="time-col">
                             {h ? (

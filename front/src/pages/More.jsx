@@ -1,7 +1,8 @@
 import { api } from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { useState } from "react";
-import { Group, IconTile, Row, Screen, Switch } from "../components/ios.jsx";
+import { Group, IconTile, Row, Screen, Segmented, Switch } from "../components/ios.jsx";
+import { setTheme } from "../lib/theme.js";
 import { storage } from "../lib/storage.js";
 import { InstallGroup } from "../components/Install.jsx";
 import { useApi } from "../lib/useApi.js";
@@ -25,6 +26,11 @@ export default function More() {
   const overview = useApi((signal) => api.overview({ signal }), []);
   const n = overview.data?.notifications || {};
   const [homeAttendance, setHomeAttendance] = useState(storage.getHomeAttendance);
+  const [theme, setThemeState] = useState(storage.getTheme);
+  const changeTheme = (v) => {
+    setTheme(v);
+    setThemeState(v);
+  };
   const toggleAttendance = (on) => {
     storage.setHomeAttendance(on);
     setHomeAttendance(on);
@@ -49,6 +55,20 @@ export default function More() {
           title={t.nav.absences}
           accessory={<Switch checked={homeAttendance} onChange={toggleAttendance} label={t.more.showAttendance} />}
         />
+      </Group>
+      <Group header={t.more.appearance} footer={t.more.appearanceFooter}>
+        <div className="row row-segmented">
+          <Segmented
+            label={t.more.appearance}
+            value={theme}
+            onChange={changeTheme}
+            options={[
+              { value: "auto", label: t.more.themeAuto },
+              { value: "light", label: t.more.themeLight },
+              { value: "dark", label: t.more.themeDark },
+            ]}
+          />
+        </div>
       </Group>
       <InstallGroup />
       <Group header={t.more.account}>

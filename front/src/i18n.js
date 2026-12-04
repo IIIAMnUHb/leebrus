@@ -197,6 +197,11 @@ export const t = {
     showAttendance: "Pokazuj frekwencję na ekranie Start",
     school: "Szkoła",
     account: "Konto",
+    appearance: "Wygląd",
+    appearanceFooter: "„Automatyczny” zmienia motyw razem z ustawieniami telefonu.",
+    themeAuto: "Automatyczny",
+    themeLight: "Jasny",
+    themeDark: "Ciemny",
   },
   messages: {
     inbox: "Odebrane",

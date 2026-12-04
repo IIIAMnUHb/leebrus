@@ -1,5 +1,5 @@
 // The only module touching localStorage (keys from api-contracts/10-frontend.md).
-const KEYS = { token: "mt.token", user: "mt.user", favStops: "mt.favStops", pinnedBuses: "mt.pinnedBuses", installDismissed: "mt.installDismissed", homeAttendance: "mt.homeAttendance" };
+const KEYS = { token: "mt.token", user: "mt.user", favStops: "mt.favStops", pinnedBuses: "mt.pinnedBuses", installDismissed: "mt.installDismissed", homeAttendance: "mt.homeAttendance", theme: "mt.theme" };
 const MAX_FAV_STOPS = 10;
 export const MAX_PINNED_BUSES = 12;
 
@@ -34,6 +34,9 @@ export const storage = {
   },
   /** The "add to Home Screen" banner was closed (the row in "Więcej" stays). */
   /** Attendance widget on the Start screen: shown unless switched off in "Więcej". */
+  /** "auto" | "light" | "dark" */
+  getTheme: () => (["light", "dark"].includes(localStorage.getItem(KEYS.theme)) ? localStorage.getItem(KEYS.theme) : "auto"),
+  setTheme: (theme) => (theme === "auto" ? localStorage.removeItem(KEYS.theme) : localStorage.setItem(KEYS.theme, theme)),
   getHomeAttendance: () => localStorage.getItem(KEYS.homeAttendance) !== "0",
   setHomeAttendance: (on) => localStorage.setItem(KEYS.homeAttendance, on ? "1" : "0"),
   getInstallDismissed: () => localStorage.getItem(KEYS.installDismissed) === "1",

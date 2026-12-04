@@ -32,8 +32,28 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* theme chosen in Więcej → Wygląd (data-theme on <html>); "auto" = no attribute */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --red: #ff453a; --orange: #ff9f0a; --yellow: #ffd60a; --green: #30d158; --mint: #63e6e2;
+    --teal: #40c8e0; --cyan: #64d2ff; --blue: #0a84ff; --indigo: #5e5ce6; --purple: #bf5af2;
+    --pink: #ff375f; --brown: #ac8e68; --gray: #8e8e93;
+    --red-text: var(--red); --orange-text: var(--orange); --yellow-text: var(--yellow);
+    --green-text: var(--green); --teal-text: var(--teal); --gray-text: #aeaeb2;
+
+    --bg: #000000;
+    --cell: #1c1c1e;
+    --cell-pressed: #3a3a3c;
+    --label: #ffffff;
+    --label-2: rgba(235, 235, 245, 0.6);
+    --label-3: rgba(235, 235, 245, 0.3);
+    --separator: rgba(84, 84, 88, 0.65);
+    --fill: rgba(118, 118, 128, 0.24);
+    --bar: rgba(22, 22, 24, 0.8);
+    --live: #1c1c1e;
+  } }
+:root[data-theme="dark"] {
     --red: #ff453a; --orange: #ff9f0a; --yellow: #ffd60a; --green: #30d158; --mint: #63e6e2;
     --teal: #40c8e0; --cyan: #64d2ff; --blue: #0a84ff; --indigo: #5e5ce6; --purple: #bf5af2;
     --pink: #ff375f; --brown: #ac8e68; --gray: #8e8e93;
@@ -51,7 +71,6 @@
     --bar: rgba(22, 22, 24, 0.8);
     --live: #1c1c1e;
   }
-}
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
@@ -131,7 +150,8 @@ h1, h2, h3 { margin: 0; }
 .tab.is-active svg { fill: currentColor; }
 .tab.is-active svg .stroke-only { stroke: var(--bar-ink, #fff); }
 .tab.is-active svg .dot { fill: var(--bar-ink, #fff); }
-@media (prefers-color-scheme: dark) { .tab.is-active svg { --bar-ink: #000; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab.is-active svg { --bar-ink: #000; } }
+:root[data-theme="dark"] .tab.is-active svg { --bar-ink: #000; }
 
 /* ---------- inset grouped lists ---------- */
 .group { margin: 0 16px 35px; }
@@ -236,7 +256,8 @@ h1, h2, h3 { margin: 0; }
   background: var(--cell); font-weight: 600;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
 }
-@media (prefers-color-scheme: dark) { .segmented button.is-selected { background: #636366; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .segmented button.is-selected { background: #636366; } }
+:root[data-theme="dark"] .segmented button.is-selected { background: #636366; }
 
 .searchfield {
   display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 10px;
@@ -403,7 +424,8 @@ a.widget { transition: transform 0.35s var(--spring); }
   animation: sheet-up 0.5s var(--spring);
   outline: none;
 }
-@media (prefers-color-scheme: dark) { .sheet { background: #1c1c1e; } .sheet .group-body, .sheet .row, .sheet .prose { background: #2c2c2e; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sheet { background: #1c1c1e; } :root:not([data-theme="light"]) .sheet .group-body, :root:not([data-theme="light"]) .sheet .row, :root:not([data-theme="light"]) .sheet .prose { background: #2c2c2e; } }
+:root[data-theme="dark"] .sheet { background: #1c1c1e; } :root[data-theme="dark"] .sheet .group-body, :root[data-theme="dark"] .sheet .row, :root[data-theme="dark"] .sheet .prose { background: #2c2c2e; }
 .sheet-grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--label-3); margin: 5px auto 0; }
 .sheet-head { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 8px 16px 16px; }
 .sheet-head h2 { font-size: 17px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
@@ -475,7 +497,8 @@ a.widget { transition: transform 0.35s var(--spring); }
   border-radius: 14px; overflow: hidden;
   background: rgba(242, 242, 247, 0.85); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
 }
-@media (prefers-color-scheme: dark) { .action-group, .action-cancel { background: rgba(44, 44, 46, 0.85); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .action-group, :root:not([data-theme="light"]) .action-cancel { background: rgba(44, 44, 46, 0.85); } }
+:root[data-theme="dark"] .action-group, :root[data-theme="dark"] .action-cancel { background: rgba(44, 44, 46, 0.85); }
 .action-header { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; text-align: center; font-size: 13px; line-height: 18px; color: var(--label-2); }
 .action-header b { font-weight: 600; }
 .action-btn {
@@ -487,7 +510,8 @@ a.widget { transition: transform 0.35s var(--spring); }
 .action-btn.is-destructive { color: var(--red); }
 .action-btn:disabled { color: var(--label-3); }
 .action-btn.action-cancel { font-weight: 600; border-top: 0; background: rgba(255, 255, 255, 0.92); }
-@media (prefers-color-scheme: dark) { .action-btn.action-cancel { background: rgba(44, 44, 46, 0.92); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .action-btn.action-cancel { background: rgba(44, 44, 46, 0.92); } }
+:root[data-theme="dark"] .action-btn.action-cancel { background: rgba(44, 44, 46, 0.92); }
 @media (min-width: 720px) { .action-backdrop { align-items: center; } }
 
 .btn-destructive { color: var(--red); font-size: 15px; padding: 4px 0 4px 8px; }
@@ -526,11 +550,9 @@ a.widget { transition: transform 0.35s var(--spring); }
   /* Home Screen app: no browser chrome below, keep the tab bar clear of the home indicator */
   .tabbar { padding-bottom: max(var(--safe-bottom), 8px); height: calc(49px + max(var(--safe-bottom), 8px)); }
 }
-@media (prefers-color-scheme: dark) {
-  /* the app icon is black: a hairline keeps its edge visible on dark cards */
-  .app-icon-img { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.22); }
-  .install-hero .app-icon-img { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.22), 0 6px 16px -6px rgba(0, 0, 0, 0.6); }
-}
+/* the app icon is black: a hairline keeps its edge visible on dark cards */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app-icon-img { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.22); } :root:not([data-theme="light"]) .install-hero .app-icon-img { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.22), 0 6px 16px -6px rgba(0, 0, 0, 0.6); } }
+:root[data-theme="dark"] .app-icon-img { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.22); } :root[data-theme="dark"] .install-hero .app-icon-img { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.22), 0 6px 16px -6px rgba(0, 0, 0, 0.6); }
 
 /* attendance widget on Start: full width, compact */
 .widget-wide { grid-column: 1 / -1; aspect-ratio: auto; gap: 10px; }
@@ -638,3 +660,18 @@ a.widget { transition: transform 0.35s var(--spring); }
 .widget-bus.is-compact .widget-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .widget-bus.is-compact { grid-column: auto; min-height: 172px; gap: 8px; }
 .widget-bus .eta.eta-scheduled { color: #fff; }
+
+/* a segmented control as the only content of a list row (Więcej → Wygląd) */
+.row.row-segmented { padding: 8px 12px; }
+.row-segmented .segmented { flex: 1; margin: 0; }
+
+/* the lesson running now: lifted out of the list as a card with a glow in the subject colour */
+.row.row-lesson.is-now {
+  z-index: 1; margin: 6px 8px; width: calc(100% - 16px); border-radius: 12px;
+  box-shadow: 0 0 0 1.5px var(--c), 0 6px 16px -6px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.row.is-now::before, .row.is-now + .row::before { display: none; }
+.row.is-now .time-col { color: var(--c); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .row.is-now { transition: box-shadow 0.3s var(--spring); }
+}

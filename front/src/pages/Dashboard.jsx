@@ -11,6 +11,7 @@ import { useFavStops } from "../lib/favorites.js";
 import { matchesPin, pinKey, usePinnedBuses } from "../lib/pins.js";
 import { fmt } from "../lib/dates.js";
 import { dayLessons, roomLabel } from "../lib/lessons.js";
+import { isRunning, useNow } from "../lib/useNow.js";
 import { absenceColor, subjectColor } from "../lib/colors.js";
 import { currentSemester, fmtPercent, percentColor } from "../lib/attendance.js";
 import { t } from "../i18n.js";
@@ -284,27 +285,37 @@ export default function Dashboard() {
         {(w) => {
           const lessons = dayLessons(w, today);
           return (
-            <Group header={t.home.todayLessons}>
-              {lessons.length === 0 ? (
-                <Row title={t.home.noLessons} className="row-muted" />
-              ) : (
-                lessons.map(({ l, h, hour, i }) => (
-                  <Row
-                    key={i}
-                    to="/timetable"
-                    leading={<span className="time-col">{h ? <>{h.start}<small>{h.end}</small></> : hour}</span>}
-                    title={<><span className="subject-bar" style={{ background: `var(--${subjectColor(l.subject)})` }} />{l.subject}</>}
-                    subtitle={roomLabel(l.room) || null}
-                    tone={l.cancelled ? "cancelled" : undefined}
-                    accessory={l.flag ? <span className="capsule">{l.flag}</span> : null}
-                    chevron={false}
-                  />
-                ))
-              )}
-            </Group>
+            <TodayLessons lessons={lessons} />
           );
         }}
       </Async>
     </Screen>
+  );
+}
+
+/** Today's lessons on Start; the one running now is lifted out as a card. */
+function TodayLessons({ lessons }) {
+  const now = useNow();
+  return (
+    <Group header={t.home.todayLessons}>
+      {lessons.length === 0 ? (
+        <Row title={t.home.noLessons} className="row-muted" />
+      ) : (
+        lessons.map(({ l, h, hour, i }) => (
+          <Row
+            key={i}
+            to="/timetable"
+            className={!l.cancelled && isRunning(h, now) ? "row-lesson is-now" : "row-lesson"}
+            style={{ "--c": `var(--${subjectColor(l.subject)})` }}
+            leading={<span className="time-col">{h ? <>{h.start}<small>{h.end}</small></> : hour}</span>}
+            title={<><span className="subject-bar" style={{ background: `var(--${subjectColor(l.subject)})` }} />{l.subject}</>}
+            subtitle={roomLabel(l.room) || null}
+            tone={l.cancelled ? "cancelled" : undefined}
+            accessory={l.flag ? <span className="capsule">{l.flag}</span> : null}
+            chevron={false}
+          />
+        ))
+      )}
+    </Group>
   );
 }
