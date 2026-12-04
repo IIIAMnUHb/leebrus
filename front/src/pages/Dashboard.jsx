@@ -132,7 +132,8 @@ function BusWidget({ stopId }) {
 }
 
 /** One widget per pinned bus: nearest departure of that line + the next one. */
-function PinnedBusWidget({ pin, q }) {
+function PinnedBusWidget({ pin }) {
+  const q = useDepartures(pin.stopId);
   const stopName = q.data?.stop.name;
   const matches = (q.data?.departures || []).filter((d) => matchesPin(pin, d));
   const [first, second] = matches;
@@ -156,7 +157,7 @@ function PinnedBusWidget({ pin, q }) {
         <span className="pin-none">{t.buses.noneSoon}</span>
       ) : (
         <span className="pin-when">
-          <span className="pin-eta">
+          <span className={`pin-eta ${first.live === false ? "is-scheduled" : ""}`}>
             <b>{eta.value}</b>
             {eta.unit && <small>{eta.unit}</small>}
           </span>
@@ -171,10 +172,49 @@ function PinnedBusWidget({ pin, q }) {
   );
 }
 
-/** Fetches a stop once and renders the widgets of all buses pinned at it. */
-function PinnedStop({ stopId, pins }) {
-  const q = useDepartures(stopId);
-  return pins.map((p) => <PinnedBusWidget key={pinKey(p)} pin={p} q={q} />);
+/** One line of a stacked widget: line number and the nearest departure, nothing else. */
+function StackedPinRow({ pin }) {
+  const q = useDepartures(pin.stopId);
+  const first = (q.data?.departures || []).find((d) => matchesPin(pin, d));
+  const eta = first && splitEta(first);
+  return (
+    <Link
+      to={`/buses/${pin.stopId}`}
+      className="stack-row"
+      aria-label={`${t.buses.lineTo.replace("{line}", pin.line).replace("{dir}", pin.direction)}, ${q.data?.stop.name || ""}`}
+    >
+      <LineBadge line={pin.line} />
+      {q.data === undefined ? (
+        q.error ? <span className="stack-none">–</span> : <Spinner />
+      ) : !first ? (
+        <span className="stack-none">–</span>
+      ) : (
+        <span className={`stack-eta ${first.live === false ? "is-scheduled" : ""}`}>
+          <b>{eta.value}</b>
+          {eta.unit && <small>{eta.unit}</small>}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** Two pinned buses in one widget, one per row (like a stacked iOS widget). */
+function StackedPinsWidget({ pins }) {
+  return (
+    <div className="widget widget-pin widget-stack">
+      {pins.map((p) => (
+        <StackedPinRow key={pinKey(p)} pin={p} />
+      ))}
+    </div>
+  );
+}
+
+/** Pinned buses go in pairs (one stacked widget each); an odd last one keeps the full widget. */
+function pinTiles(pins) {
+  const tiles = [];
+  for (let i = 0; i + 1 < pins.length; i += 2) tiles.push({ key: pinKey(pins[i]) + pinKey(pins[i + 1]), pair: [pins[i], pins[i + 1]] });
+  if (pins.length % 2 === 1) tiles.push({ key: pinKey(pins[pins.length - 1]), single: pins[pins.length - 1] });
+  return tiles;
 }
 
 export default function Dashboard() {
@@ -183,7 +223,7 @@ export default function Dashboard() {
   const week = useApi((signal) => api.timetable(undefined, { signal }), []);
   const fav = useFavStops();
   const { pins } = usePinnedBuses();
-  const pinsByStop = pins.reduce((acc, p) => ((acc[p.stopId] ||= []).push(p), acc), {});
+  const tiles = pinTiles(pins);
   const today = fmt(new Date());
   const firstName = user?.nameSurname?.split(" ")[0];
   const dateLine = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
@@ -201,10 +241,10 @@ export default function Dashboard() {
         <LuckyWidget overview={overview} />
         <NextLessonWidget week={week} />
         {storage.getHomeAttendance() && <AttendanceWidget />}
-        {Object.entries(pinsByStop).map(([stopId, list]) => (
-          <PinnedStop key={stopId} stopId={stopId} pins={list} />
-        ))}
-        {pins.length > 0 && pins.length % 2 === 1 && (
+        {tiles.map((tile) =>
+          tile.pair ? <StackedPinsWidget key={tile.key} pins={tile.pair} /> : <PinnedBusWidget key={tile.key} pin={tile.single} />
+        )}
+        {tiles.length % 2 === 1 && (
           <Link to="/buses" className="widget widget-add">
             <span aria-hidden="true">+</span>
             <small>{t.buses.addBus}</small>

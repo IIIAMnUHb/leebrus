@@ -604,3 +604,29 @@ a.widget { transition: transform 0.35s var(--spring); }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .row-wrap .row-title { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ---------- Aktywność ---------- */
+.row-activity { align-items: flex-start; }
+.row-activity .row-leading { padding-top: 2px; }
+.activity-what, .activity-by { display: block; }
+.activity-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-by { color: var(--label-2); font-size: 13px; }
+.activity-grade { color: #fff; font: 700 13px/1 var(--font-rounded); letter-spacing: -0.3px; }
+
+/* two pinned buses in one widget: line badge + minutes per row */
+.widget-stack { padding: 0; justify-content: stretch; }
+.stack-row {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 15px; min-height: 0;
+  color: #fff;
+}
+.stack-row + .stack-row { border-top: 0.5px solid rgba(255, 255, 255, 0.18); }
+.stack-row .line-badge { min-width: 40px; height: 30px; font-size: 17px; }
+.stack-eta { display: flex; align-items: baseline; gap: 3px; color: var(--green); font-variant-numeric: tabular-nums; }
+.stack-eta b { font: 700 36px/1 var(--font-rounded); letter-spacing: -0.8px; }
+.stack-eta small { font-size: 15px; font-weight: 600; }
+.stack-eta.is-scheduled { color: #fff; }
+.stack-eta.is-scheduled b { font-size: 28px; font-weight: 600; }
+.stack-none { font-size: 22px; color: rgba(255, 255, 255, 0.5); }
+.stack-row .spinner i { background: #fff; }
+.stack-row:active { background: rgba(255, 255, 255, 0.08); }
+.pin-eta.is-scheduled { color: #fff; }

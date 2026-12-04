@@ -1,7 +1,7 @@
 // The only module touching localStorage (keys from api-contracts/10-frontend.md).
 const KEYS = { token: "mt.token", user: "mt.user", favStops: "mt.favStops", pinnedBuses: "mt.pinnedBuses", installDismissed: "mt.installDismissed", homeAttendance: "mt.homeAttendance" };
 const MAX_FAV_STOPS = 10;
-export const MAX_PINNED_BUSES = 6;
+export const MAX_PINNED_BUSES = 12;
 
 const str = (v, max) => typeof v === "string" && v.length > 0 && v.length <= max;
 

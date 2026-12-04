@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Timetable from "./pages/Timetable.jsx";
 import Grades from "./pages/Grades.jsx";
 import Homework from "./pages/Homework.jsx";
+import Activity from "./pages/Activity.jsx";
 import Absences from "./pages/Absences.jsx";
 import Calendar from "./pages/Calendar.jsx";
 import Messages from "./pages/Messages.jsx";
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="timetable" element={guarded(<Timetable />)} />
         <Route path="grades" element={guarded(<Grades />)} />
         <Route path="homework" element={guarded(<Homework />)} />
+        <Route path="activity" element={guarded(<Activity />)} />
         <Route path="absences" element={guarded(<Absences />)} />
         <Route path="calendar" element={guarded(<Calendar />)} />
         <Route path="messages" element={guarded(<Messages />)} />

@@ -12,7 +12,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-59%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-62%20passing-brightgreen)
 
 </div>
 
@@ -41,14 +41,15 @@
 | **Plan lekcji** | Неделя как в Календаре iOS, замены и отмены, **у каждого прошедшего урока — отметка посещаемости** («obecny», «nieobecny», «spóźniony»…), **kartkówki и sprawdziany из Terminarza** прямо на уроках |
 | **Oceny** | Оценки по семестрам, **средняя за семестр** и «przewidywana średnia na świadectwie», средняя по каждому предмету, семестровые и предложенные оценки |
 | **Frekwencja** | Процент посещаемости (кольцо, как в «Активности»), по каждому предмету, список пропусков с деталями; I / II семестр / весь год |
-| **Zadania domowe** | Отдельная вкладка, только просмотр: «Do zrobienia» с подписью «jutro / za 3 dni» и «Minione», фильтр по предмету, полный текст задания |
+| **Aktywność** | Лента изменений: кто и когда поставил оценку, добавил kartkówkę в Terminarz, отметил nieobecność, задал задание; нажатие ведёт в нужный раздел |
+| **Zadania domowe** | Только просмотр: «Do zrobienia» с подписью «jutro / za 3 dni» и «Minione», фильтр по предмету, полный текст задания |
 | **Terminarz, Wiadomości** | Календарь, сообщения с вложениями, объявления |
 
 ### 🚌 Автобусы MZDiK Radom (без входа)
 
 - поиск по 698 остановкам без учёта регистра и польских букв (`zeromskiego` → `Żeromskiego`);
 - онлайн-табло: **зелёные минуты** — прогноз по GPS, обычное время — «według rozkładu»;
-- избранные остановки и **виджеты на экране Start**: остановка + линия → ближайший отъезд и следующий.
+- избранные остановки и **виджеты на экране Start** (до 12 автобусов): два автобуса складываются в одну плитку — номер линии и минуты.
 
 ### 📱 Как приложение
 
@@ -96,7 +97,7 @@ cd ../front
 npm install && npm run dev           # фронт на :5173, /api проксируется на :3000
 ```
 
-Тесты: `cd back && npm test` — 59 тестов: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
+Тесты: `cd back && npm test` — 62 теста: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
 
 </details>
 

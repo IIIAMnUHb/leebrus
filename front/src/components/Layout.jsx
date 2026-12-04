@@ -24,6 +24,12 @@ const ICONS = {
       <circle cx="18.5" cy="16.8" r="1.4" className="dot" />
     </>
   ),
+  activity: (
+    <>
+      <path d="M14 3.5a6.5 6.5 0 0 0-6.5 6.5v5L5 19h18l-2.5-4v-5A6.5 6.5 0 0 0 14 3.5z" />
+      <path d="M11 22.5a3 3 0 0 0 6 0" className="stroke-only" />
+    </>
+  ),
   homework: (
     <>
       <path d="M6 4.5h13.5a2 2 0 0 1 2 2V24H8a2 2 0 0 1-2-2z" />
@@ -46,7 +52,7 @@ const ICONS = {
   ),
 };
 
-const MORE_PATHS = ["/more", "/absences", "/calendar", "/messages"];
+const MORE_PATHS = ["/more", "/homework", "/absences", "/calendar", "/messages"];
 
 export default function Layout() {
   const { isAuthed } = useAuth();
@@ -56,7 +62,7 @@ export default function Layout() {
         { to: "/", label: t.nav.home, icon: "home", end: true },
         { to: "/timetable", label: t.nav.timetable, icon: "calendar" },
         { to: "/grades", label: t.nav.grades, icon: "grades" },
-        { to: "/homework", label: t.nav.homework, icon: "homework" },
+        { to: "/activity", label: t.nav.activity, icon: "activity" },
         { to: "/buses", label: t.nav.buses, icon: "bus" },
         { to: "/more", label: t.nav.more, icon: "more", match: MORE_PATHS },
       ]

@@ -8,9 +8,21 @@ import { Group, PinGlyph, Row } from "./ios.jsx";
 const REFRESH_MS = 20000;
 
 /** Live departures for a stop, refreshed every 20 s while the tab is visible. */
+// Several widgets may show the same stop (two pinned lines): they share one request.
+const SHARE_MS = 5000;
+const shared = new Map();
+function sharedDepartures(stopId) {
+  const hit = shared.get(stopId);
+  if (hit && Date.now() - hit.at < SHARE_MS) return hit.promise;
+  const promise = api.departures(stopId);
+  shared.set(stopId, { at: Date.now(), promise });
+  promise.catch(() => shared.delete(stopId));
+  return promise;
+}
+
 export function useDepartures(stopId) {
   const enabled = Boolean(stopId);
-  const q = useApi((signal) => api.departures(stopId, { signal }), [stopId], { enabled });
+  const q = useApi(() => sharedDepartures(stopId), [stopId], { enabled });
   const { reload } = q;
   useEffect(() => {
     if (!enabled) return undefined;

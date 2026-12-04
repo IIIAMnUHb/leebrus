@@ -81,6 +81,28 @@
 - `lessonNo`, `timeFrom` — `null`, если неизвестны; `subject`, `content`, `teacher` — `""`.
 - Сортировка: дата, затем номер урока.
 
+## GET `/librus/activity?days=`
+
+Лента «Aktywność»: что добавили в Librus за последние `days` дней (1–120, по умолчанию 30), новые сверху, не больше 200 записей. Только JSON API через шлюз Synergia (у HTML-страниц нет времени добавления):
+
+| `kind` | Источник | `at` (когда добавлено) | `by` | `title` / `detail` | `date` |
+|---|---|---|---|---|---|
+| `grade` | `Grades` + `Grades/Categories` | `AddDate` | `AddedBy` | оценка / категория; плюс `final`, `proposed` | день оценки |
+| `event` | `HomeWorks` + `HomeWorks/Categories` | `AddDate` | `CreatedBy` | категория (kartkówka…) / тема | день события |
+| `attendance` | `Attendances` + `Attendances/Types` (без присутствия) | `AddDate` | `AddedBy` | символ (nb) / название; плюс `attendance` (вид), `lessonNo` | день урока |
+| `homework` | `HomeWorkAssignments` | `Date` | `Teacher` | тема / текст | срок |
+| `notice` | `SchoolNotices` | `CreationDate` | `AddedBy` | заголовок / текст | начало |
+
+```json
+[
+  { "id": "event:41", "kind": "event", "at": "2026-12-04T07:58:30", "by": "Anna Nowak", "subject": "Matematyka",
+    "title": "kartkówka", "detail": "Funkcja kwadratowa", "date": "2026-12-04" }
+]
+```
+
+- `at` — местное время Варшавы `YYYY-MM-DDTHH:MM:SS` (как его отдаёт Librus); у `homework` только дата (`T00:00:00`).
+- Имена: `Subjects`, `Users`, `Lessons`. Если не отвечает один источник — пропадает только его часть; если не отвечает ни один — `502 LIBRUS_UNAVAILABLE`.
+
 ## GET `/librus/grades`
 
 ```json

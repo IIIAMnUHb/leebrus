@@ -72,6 +72,7 @@ export default function Homework() {
   return (
     <Screen
       title={t.homework.title}
+      back={{ to: "/more", label: t.nav.more }}
       toolbar={
         <Segmented
           label={t.homework.title}
