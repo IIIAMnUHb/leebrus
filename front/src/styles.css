@@ -630,3 +630,11 @@ a.widget { transition: transform 0.35s var(--spring); }
 .stack-row .spinner i { background: #fff; }
 .stack-row:active { background: rgba(255, 255, 255, 0.08); }
 .pin-eta.is-scheduled { color: #fff; }
+
+/* several favourite stops on Start: line + minutes only */
+.widget-gap { flex: 1; }
+.widget-bus.is-compact .widget-buses li .eta b { font-size: 22px; }
+.widget-bus.is-compact .widget-buses li:first-child .eta b { font-size: 26px; }
+.widget-bus.is-compact .widget-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.widget-bus.is-compact { grid-column: auto; min-height: 172px; gap: 8px; }
+.widget-bus .eta.eta-scheduled { color: #fff; }

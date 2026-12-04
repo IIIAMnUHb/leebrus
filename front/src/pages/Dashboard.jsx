@@ -106,11 +106,12 @@ function AttendanceWidget() {
   );
 }
 
-function BusWidget({ stopId }) {
+/** A favourite stop: its next 3 departures. `compact` (several stops on Start) drops the direction. */
+function BusWidget({ stopId, compact }) {
   const q = useDepartures(stopId);
   const rows = q.data?.departures.slice(0, 3) || [];
   return (
-    <Link to={`/buses/${stopId}`} className="widget widget-bus">
+    <Link to={`/buses/${stopId}`} className={`widget widget-bus ${compact ? "is-compact" : ""}`}>
       <span className="widget-label">{q.data?.stop.name || t.buses.nextBus}</span>
       {q.data === undefined ? (
         q.error ? <span className="widget-sub">{t.errors.BUSES_UNAVAILABLE}</span> : <Spinner />
@@ -121,7 +122,7 @@ function BusWidget({ stopId }) {
           {rows.map((r, i) => (
             <li key={`${r.line}-${i}`}>
               <LineBadge line={r.line} />
-              <span className="widget-dir">{r.direction}</span>
+              {compact ? <span className="widget-gap" /> : <span className="widget-dir">{r.direction}</span>}
               <Eta d={r} />
             </li>
           ))}
@@ -244,20 +245,22 @@ export default function Dashboard() {
         {tiles.map((tile) =>
           tile.pair ? <StackedPinsWidget key={tile.key} pins={tile.pair} /> : <PinnedBusWidget key={tile.key} pin={tile.single} />
         )}
-        {tiles.length % 2 === 1 && (
+        {/* a single favourite stop spans the full width; several are half-width tiles */}
+        {(tiles.length + (fav.ids.length > 1 ? fav.ids.length : 0)) % 2 === 1 && (
           <Link to="/buses" className="widget widget-add">
             <span aria-hidden="true">+</span>
             <small>{t.buses.addBus}</small>
           </Link>
         )}
-        {fav.ids[0] ? (
-          <BusWidget stopId={fav.ids[0]} />
-        ) : pins.length === 0 ? (
+        {fav.ids.map((id) => (
+          <BusWidget key={id} stopId={id} compact={fav.ids.length > 1} />
+        ))}
+        {fav.ids.length === 0 && pins.length === 0 && (
           <Link to="/buses" className="widget widget-bus widget-empty">
             <span className="widget-label">{t.buses.nextBus}</span>
             <span className="widget-sub">{t.buses.pinEmpty}</span>
           </Link>
-        ) : null}
+        )}
       </div>
 
       <Async q={overview} isEmpty={() => false}>
