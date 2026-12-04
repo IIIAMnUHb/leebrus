@@ -67,6 +67,7 @@ export const api = {
 
   overview: (o) => L("/overview", o),
   timetable: (from, o) => L(`/timetable${qs({ from })}`, o),
+  events: (from, o) => L(`/events${qs({ from })}`, o),
   grades: (o) => L("/grades", o),
   grade: (id, kind, o) => L(`/grades/${id}${qs({ kind })}`, o),
   absences: (o) => L("/absences", o),

@@ -65,6 +65,22 @@
 
 Ошибки: `400 VALIDATION_ERROR` при неверном `from`.
 
+## GET `/librus/events?from=`
+
+События Terminarza (kartkówki, sprawdziany, wycieczki…) за неделю (пн–вс), в которую попадает `from` (по умолчанию сегодня). Для плана уроков.
+
+Источник, как в Szkolny.eu: JSON API `HomeWorks` + `HomeWorks/Categories` через шлюз Synergia (названия — `Subjects`, `Users`). Если шлюз недоступен — страница календаря Synergia за затронутые месяцы, текст ячеек разбирается эвристически (`Rodzaj:`, `Przedmiot:`, `Opis:`, `Nr lekcji:`, «Sprawdzian: Matematyka»).
+
+```json
+[
+  { "id": 41, "date": "2026-12-04", "lessonNo": 2, "timeFrom": "08:55", "subject": "Matematyka",
+    "category": "kartkówka", "content": "Funkcja kwadratowa", "teacher": "Anna Nowak" }
+]
+```
+
+- `lessonNo`, `timeFrom` — `null`, если неизвестны; `subject`, `content`, `teacher` — `""`.
+- Сортировка: дата, затем номер урока.
+
 ## GET `/librus/grades`
 
 ```json

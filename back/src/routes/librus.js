@@ -1,6 +1,7 @@
 "use strict";
 const express = require("express");
 const { loadHomework } = require("../librus/homework");
+const { loadEvents } = require("../librus/events");
 const { loadAttendance } = require("../librus/attendance");
 const { averagesFromRest, mergeAverages } = require("../librus/averages");
 const { rateLimit } = require("express-rate-limit");
@@ -64,6 +65,17 @@ module.exports = function librusRoutes({ librus }) {
     const from = fmt(monday);
     const to = fmt(addDays(monday, 6));
     res.json(await call(req, `timetable:${from}`, async (cl) => m.timetable(await cl.calendar.getTimetable(from, to), monday)));
+  });
+
+  // Terminarz events of the timetable week (kartkówki, sprawdziany, …), for the lesson rows.
+  r.get("/events", async (req, res) => {
+    const c = new Checker();
+    const day = c.date("from", req.query.from, new Date());
+    c.done();
+    const monday = mondayOf(day);
+    const from = fmt(monday);
+    const to = fmt(addDays(monday, 6));
+    res.json(await call(req, `events:${from}`, async (cl) => (await loadEvents(cl, { from, to }, m.calendar, librus.log)).events));
   });
 
   r.get("/grades", async (req, res) => {

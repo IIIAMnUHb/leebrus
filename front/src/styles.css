@@ -597,3 +597,10 @@ a.widget { transition: transform 0.35s var(--spring); }
 .eta.eta-scheduled, .widget-buses .eta.eta-scheduled { color: var(--label); }
 .eta-scheduled b { font-weight: 500; }
 .capsule-gray { background: color-mix(in srgb, var(--gray) 16%, transparent); color: var(--gray-text); }
+
+/* Terminarz event under a lesson: "Kartkówka: funkcje" */
+.lesson-event {
+  display: block; margin-top: 2px; color: var(--label-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row-wrap .row-title { white-space: pre-line; overflow-wrap: anywhere; }

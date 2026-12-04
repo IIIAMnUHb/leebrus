@@ -2,19 +2,25 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client.js";
 import { Async } from "../components/Async.jsx";
-import { Group, Row, Screen } from "../components/ios.jsx";
+import { Group, Row, Screen, Sheet } from "../components/ios.jsx";
 import { useApi } from "../lib/useApi.js";
 import { addDays, fmt, parse } from "../lib/dates.js";
 import { parseHour, roomLabel } from "../lib/lessons.js";
 import { absenceColor, subjectColor } from "../lib/colors.js";
 import { entriesByDate, matchLessons } from "../lib/attendance.js";
+import { capitalize, eventColor, placeEvents } from "../lib/events.js";
 import { t } from "../i18n.js";
 
 function WeekStrip({ week, selected, onSelect, onShift }) {
   const today = fmt(new Date());
   return (
     <div className="weekstrip">
-      <button type="button" className="weekstrip-arrow" onClick={() => onShift(-7)} aria-label={t.common.prev}>
+      <button
+        type="button"
+        className="weekstrip-arrow"
+        onClick={() => onShift(-7)}
+        aria-label={t.common.prev}
+      >
         ‹
       </button>
       {week.days.map((d) => {
@@ -35,7 +41,12 @@ function WeekStrip({ week, selected, onSelect, onShift }) {
           </button>
         );
       })}
-      <button type="button" className="weekstrip-arrow" onClick={() => onShift(7)} aria-label={t.common.next}>
+      <button
+        type="button"
+        className="weekstrip-arrow"
+        onClick={() => onShift(7)}
+        aria-label={t.common.next}
+      >
         ›
       </button>
     </div>
@@ -46,11 +57,47 @@ function WeekStrip({ week, selected, onSelect, onShift }) {
 function AttendanceMark({ e }) {
   // Standard marks get a plain word; school-specific ones (e.g. "wycieczka") keep their Librus name.
   const sym = e.type.toLowerCase();
-  const word = t.absences.short[sym] || (e.kind === "present" && e.category) || t.absences.kindShort[e.kind] || e.type;
+  const word =
+    t.absences.short[sym] ||
+    (e.kind === "present" && e.category) ||
+    t.absences.kindShort[e.kind] ||
+    e.type;
   return (
-    <span className={`att-mark tint-${absenceColor(e.type, e.kind)}`} title={e.category || e.type}>
+    <span
+      className={`att-mark tint-${absenceColor(e.type, e.kind)}`}
+      title={e.category || e.type}
+    >
       {word}
     </span>
+  );
+}
+
+/** Kartkówka, sprawdzian… as a small capsule in the calendar's colour. */
+function EventTag({ e }) {
+  return (
+    <span className={`att-mark tint-${eventColor(e.category)}`}>
+      {capitalize(e.category)}
+    </span>
+  );
+}
+
+/** Details of the Terminarz events of one lesson (or of the whole day). */
+function EventsSheet({ title, events, onClose }) {
+  return (
+    <Sheet title={title} onClose={onClose}>
+      {events.map((e) => (
+        <Group key={e.id} header={capitalize(e.category)}>
+          <Row
+            title={e.content || capitalize(e.category)}
+            className="row-wrap"
+          />
+          {e.subject && <Row title={t.grades.subject} detail={e.subject} />}
+          {e.teacher && (
+            <Row title={t.grades.fields.teacher} detail={e.teacher} />
+          )}
+        </Group>
+      ))}
+    </Sheet>
   );
 }
 
@@ -62,6 +109,9 @@ export default function Timetable() {
   const q = useApi((signal) => api.timetable(from, { signal }), [from]);
   // Attendance for the whole year (one request, cached); a failure only hides the marks.
   const att = useApi((signal) => api.absences({ signal }), []);
+  // Terminarz of the week (kartkówki, sprawdziany…); a failure only hides the tags.
+  const ev = useApi((signal) => api.events(from, { signal }), [from]);
+  const [openEvents, setOpenEvents] = useState(null);
 
   const shift = (n) => {
     const base = parse(q.data?.from || from) || new Date();
@@ -76,8 +126,16 @@ export default function Timetable() {
   };
 
   const inWeek = q.data?.days.some((d) => d.date === selected);
-  const day = q.data?.days.find((d) => d.date === (inWeek ? selected : q.data.from));
-  const title = day ? parse(day.date).toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }) : "";
+  const day = q.data?.days.find(
+    (d) => d.date === (inWeek ? selected : q.data.from),
+  );
+  const title = day
+    ? parse(day.date).toLocaleDateString("pl-PL", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      })
+    : "";
 
   return (
     <Screen
@@ -87,50 +145,160 @@ export default function Timetable() {
           {t.common.today}
         </button>
       }
-      toolbar={q.data && <WeekStrip week={q.data} selected={day?.date} onSelect={setSelected} onShift={shift} />}
+      toolbar={
+        q.data && (
+          <WeekStrip
+            week={q.data}
+            selected={day?.date}
+            onSelect={setSelected}
+            onShift={shift}
+          />
+        )
+      }
     >
       <Async q={q} isEmpty={(d) => !d.hours.length}>
         {(w) => {
-          const lessons = day.lessons.map((l, i) => ({ l, i, h: parseHour(w.hours[i]), hour: w.hours[i] })).filter((x) => x.l);
-          const marks = att.data ? matchLessons(entriesByDate(att.data).get(day.date), lessons) : new Map();
+          const lessons = day.lessons
+            .map((l, i) => ({
+              l,
+              i,
+              h: parseHour(w.hours[i]),
+              hour: w.hours[i],
+            }))
+            .filter((x) => x.l);
+          const marks = att.data
+            ? matchLessons(entriesByDate(att.data).get(day.date), lessons)
+            : new Map();
+          const events = placeEvents(
+            (ev.data || []).filter((e) => e.date === day.date),
+            lessons,
+          );
           return (
-            <Group header={title}>
-              {lessons.length === 0 ? (
-                <Row title={t.home.noLessons} className="row-muted" />
-              ) : (
-                lessons.map(({ l, h, hour, i }) => (
-                  <Row
-                    key={i}
-                    className="row-lesson"
-                    leading={<span className="time-col">{h ? <>{h.start}<small>{h.end}</small></> : hour}</span>}
-                    title={<><span className="subject-bar" style={{ background: `var(--${subjectColor(l.subject)})` }} />{l.subject}</>}
-                    subtitle={
-                      <>
-                        {[l.teacher, roomLabel(l.room)].filter(Boolean).join(", ")}
-                        {l.original && (
-                          <span className="replaced">
-                            {t.timetable.instead}: <s>{l.original.subject}</s>
-                          </span>
-                        )}
-                      </>
-                    }
-                    tone={l.cancelled ? "cancelled" : undefined}
-                    accessory={
-                      (l.flag || marks.has(i)) && (
-                        <span className="lesson-tags">
-                          {l.flag && <span className={`capsule ${l.cancelled ? "capsule-red" : ""}`}>{l.flag}</span>}
-                          {marks.has(i) && <AttendanceMark e={marks.get(i)} />}
-                        </span>
-                      )
-                    }
-                    chevron={false}
-                  />
-                ))
+            <>
+              {events.day.length > 0 && (
+                <Group header={t.timetable.events}>
+                  {events.day.map((e) => (
+                    <Row
+                      key={e.id}
+                      leading={
+                        <span
+                          className="subject-dot"
+                          style={{
+                            background: `var(--${eventColor(e.category)})`,
+                          }}
+                        />
+                      }
+                      title={e.content || capitalize(e.category)}
+                      subtitle={[capitalize(e.category), e.subject]
+                        .filter(Boolean)
+                        .join(", ")}
+                      onClick={() =>
+                        setOpenEvents({
+                          title: capitalize(e.category),
+                          events: [e],
+                        })
+                      }
+                    />
+                  ))}
+                </Group>
               )}
-            </Group>
+              <Group header={title}>
+                {lessons.length === 0 ? (
+                  <Row title={t.home.noLessons} className="row-muted" />
+                ) : (
+                  lessons.map(({ l, h, hour, i }) => {
+                    const tags = events.byLesson.get(i) || [];
+                    return (
+                      <Row
+                        key={i}
+                        className="row-lesson"
+                        leading={
+                          <span className="time-col">
+                            {h ? (
+                              <>
+                                {h.start}
+                                <small>{h.end}</small>
+                              </>
+                            ) : (
+                              hour
+                            )}
+                          </span>
+                        }
+                        title={
+                          <>
+                            <span
+                              className="subject-bar"
+                              style={{
+                                background: `var(--${subjectColor(l.subject)})`,
+                              }}
+                            />
+                            {l.subject}
+                          </>
+                        }
+                        subtitle={
+                          <>
+                            {[l.teacher, roomLabel(l.room)]
+                              .filter(Boolean)
+                              .join(", ")}
+                            {l.original && (
+                              <span className="replaced">
+                                {t.timetable.instead}:{" "}
+                                <s>{l.original.subject}</s>
+                              </span>
+                            )}
+                            {tags.map((e) => (
+                              <span key={e.id} className="lesson-event">
+                            {e.content || capitalize(e.category)}
+                          </span>
+                            ))}
+                          </>
+                        }
+                        onClick={
+                          tags.length
+                            ? () =>
+                                setOpenEvents({
+                                  title: l.subject,
+                                  events: tags,
+                                })
+                            : undefined
+                        }
+                        tone={l.cancelled ? "cancelled" : undefined}
+                        accessory={
+                          (l.flag || marks.has(i) || tags.length > 0) && (
+                            <span className="lesson-tags">
+                              {l.flag && (
+                                <span
+                                  className={`capsule ${l.cancelled ? "capsule-red" : ""}`}
+                                >
+                                  {l.flag}
+                                </span>
+                              )}
+                              {tags.map((e) => (
+                                <EventTag key={e.id} e={e} />
+                              ))}
+                              {marks.has(i) && (
+                                <AttendanceMark e={marks.get(i)} />
+                              )}
+                            </span>
+                          )
+                        }
+                        chevron={false}
+                      />
+                    );
+                  })
+                )}
+              </Group>
+            </>
           );
         }}
       </Async>
+      {openEvents && (
+        <EventsSheet
+          title={openEvents.title}
+          events={openEvents.events}
+          onClose={() => setOpenEvents(null)}
+        />
+      )}
     </Screen>
   );
 }

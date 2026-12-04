@@ -97,14 +97,10 @@ function List({ days, onOpen }) {
       {rows.length === 0 ? (
         <Row title={t.absences.noAbsences} className="row-muted" />
       ) : (
-        rows.map((r) => (
-          <div key={r.date} className="row">
-            <span className="row-main">
-              <span className="row-title">
-                {parse(r.date)?.toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "long" }) || r.date}
-              </span>
-              <span className="row-subtitle">{[...new Set(r.entries.map((e) => e.subject).filter(Boolean))].join(", ")}</span>
-            </span>
+        rows.map((r) => {
+          // A few marks sit on the right; a long day (e.g. 6× "nb") goes under the date,
+          // so the subjects are not squeezed into a narrow column.
+          const pills = (
             <span className="grade-pills">
               {r.entries.map((e, i) => (
                 <button
@@ -118,8 +114,21 @@ function List({ days, onOpen }) {
                 </button>
               ))}
             </span>
-          </div>
-        ))
+          );
+          const below = r.entries.length > 3;
+          return (
+            <div key={r.date} className="row">
+              <span className="row-main">
+                <span className="row-title">
+                  {parse(r.date)?.toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "long" }) || r.date}
+                </span>
+                <span className="row-subtitle">{[...new Set(r.entries.map((e) => e.subject).filter(Boolean))].join(", ")}</span>
+                {below && pills}
+              </span>
+              {!below && pills}
+            </div>
+          );
+        })
       )}
     </Group>
   );

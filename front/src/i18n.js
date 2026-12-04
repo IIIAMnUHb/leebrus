@@ -83,6 +83,8 @@ export const t = {
     week: "Tydzień",
     cancelled: "odwołane",
     instead: "zamiast",
+    events: "Wydarzenia",
+    lessonEvents: "W terminarzu",
     room: "s.",
     free: "—",
   },

@@ -35,13 +35,13 @@ React 18 + React Router 6 + Vite. Без UI-фреймворков и без с�
 |---|---|---|---|---|
 | `/login` | гость | Zaloguj | Логин/пароль, пояснение о хранении данных | `POST /auth/login` |
 | `/` | auth | Start | Виджеты (счастливый номер, следующий урок, frekwencja за текущий семестр — число отметок каждого типа, ссылка на `/absences`; ближайший автобус с 1-й избранной остановки), «Nowe w Librusie», уроки на сегодня | `/librus/overview`, `/librus/timetable`, `/librus/absences`, `/buses/stops/:id/departures` |
-| `/timetable?from=` | auth | Plan lekcji | Полоса дней недели (как в Календаре iOS), уроки выбранного дня; справа у урока — отметка посещаемости («obecny», «nieobecny», «spóźniony»…) | `/librus/timetable`, `/librus/absences` |
+| `/timetable?from=` | auth | Plan lekcji | Полоса дней недели (как в Календаре iOS), уроки выбранного дня; справа у урока — отметка посещаемости («obecny», «nieobecny», «spóźniony»…) и события Terminarza («Kartkówka», «Sprawdzian»; под учителем — тема, по нажатию — лист с деталями). Событие ставится на урок, идущий во время `timeFrom`, иначе на первый урок того же предмета; остальные (wycieczka…) — в группе «Wydarzenia» над уроками | `/librus/timetable`, `/librus/absences`, `/librus/events` |
 | `/grades` | auth | Oceny | Сегменты «Semestr 1/2», оценки-пилюли, лист с деталями | `/librus/grades`, `/librus/grades/:id` |
 | `/buses` | все | Autobusy | Поиск, избранные, все остановки | `/buses/stops` |
 | `/buses/:id` | все | Autobusy | Табло остановки, звезда «в избранное» | `/buses/stops/:id/departures` |
 | `/more` | auth | Więcej | Список разделов + аккаунт и выход | `/librus/overview` (бейджи) |
 | `/homework` | auth | Zadania (вкладка) | «Zadania domowe», **только просмотр** (сдавать задания нельзя). Один запрос за учебный год (с 1 сентября до +60 дней; раньше 1 сентября Synergia фильтр не принимает), делится на сегменты «Do zrobienia» (срок сегодня или позже, ближайшие сверху, «dziś / jutro / za N dni») и «Minione» (срок прошёл, новые сверху); фильтр по предмету; лист с текстом задания | `/librus/homework*` |
-| `/absences` | auth | Więcej | Сегменты «Procent obecności / Nieobecności» и «Semestr 1 / Semestr 2 / Cały rok». Проценты: кольцо с общей посещаемостью, счётчики, список предметов (худшие сверху) с полосой. Список: дни с отметками кроме `ob`, лист с деталями отметки | `/librus/absences` |
+| `/absences` | auth | Więcej | Сегменты «Procent obecności / Nieobecności» и «Semestr 1 / Semestr 2 / Cały rok». Проценты: кольцо с общей посещаемостью, счётчики, список предметов (худшие сверху) с полосой. Список: дни с отметками кроме `ob` (до 3 отметок — справа, больше — строкой под датой, чтобы не сжимать предметы), лист с деталями отметки | `/librus/absences` |
 | `/calendar` | auth | Więcej | Месяц, события по дням, лист с деталями | `/librus/calendar*` |
 | `/messages?tab=&id=` | auth | Więcej | Сегменты «Odebrane / Wysłane / Ogłoszenia», письмо, вложения | `/librus/messages*`, `/librus/announcements`, `/librus/attachments` |
 
