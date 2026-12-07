@@ -675,3 +675,15 @@ a.widget { transition: transform 0.35s var(--spring); }
 @media (prefers-reduced-motion: no-preference) {
   .row.is-now { transition: box-shadow 0.3s var(--spring); }
 }
+
+/* Plan lekcji: swipe between days */
+.day-pager { touch-action: pan-y; transition: transform 0.35s var(--spring); min-height: calc(100dvh - 330px); }
+.day-pager.is-dragging { transition: none; }
+@keyframes day-from-right { from { transform: translateX(28%); opacity: 0; } }
+@keyframes day-from-left { from { transform: translateX(-28%); opacity: 0; } }
+.day-enter-next { animation: day-from-right 0.32s var(--spring); }
+.day-enter-prev { animation: day-from-left 0.32s var(--spring); }
+@media (prefers-reduced-motion: reduce) {
+  .day-pager { transition: none; }
+  .day-enter-next, .day-enter-prev { animation: none; }
+}

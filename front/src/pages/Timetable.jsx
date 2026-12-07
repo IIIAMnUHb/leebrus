@@ -10,6 +10,7 @@ import { absenceColor, subjectColor } from "../lib/colors.js";
 import { entriesByDate, matchLessons } from "../lib/attendance.js";
 import { capitalize, eventColor, placeEvents } from "../lib/events.js";
 import { isRunning, useNow } from "../lib/useNow.js";
+import { useSwipe } from "../lib/useSwipe.js";
 import { t } from "../i18n.js";
 
 function WeekStrip({ week, selected, onSelect, onShift }) {
@@ -128,9 +129,28 @@ export default function Timetable() {
   };
 
   const inWeek = q.data?.days.some((d) => d.date === selected);
+  // While the next week loads, show the spinner rather than a day of the old week.
+  const stale = q.loading && !inWeek;
   const day = q.data?.days.find(
     (d) => d.date === (inWeek ? selected : q.data.from),
   );
+  // Swipe between days: weekends without lessons are skipped, crossing a week loads it.
+  const [direction, setDirection] = useState(0);
+  const goDay = (step) => {
+    if (!day) return;
+    const lessonsOn = (date) => q.data.days.find((d) => d.date === date)?.lessons.some(Boolean);
+    let next = addDays(parse(day.date), step);
+    for (let k = 0; k < 2; k++) {
+      const wd = next.getDay(); // 0 = Sunday, 6 = Saturday
+      if ((wd === 0 || wd === 6) && !lessonsOn(fmt(next))) next = addDays(next, step);
+    }
+    const date = fmt(next);
+    setDirection(step);
+    setSelected(date);
+    if (!q.data.days.some((d) => d.date === date)) setParams({ from: date });
+  };
+  const swipe = useSwipe({ onNext: () => goDay(1), onPrev: () => goDay(-1) });
+
   const title = day
     ? parse(day.date).toLocaleDateString("pl-PL", {
         weekday: "long",
@@ -158,7 +178,13 @@ export default function Timetable() {
         )
       }
     >
-      <Async q={q} isEmpty={(d) => !d.hours.length}>
+      <div
+        className={`day-pager ${swipe.dragging ? "is-dragging" : ""}`}
+        style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
+        {...swipe.handlers}
+      >
+      <div key={day?.date} className={direction > 0 ? "day-enter-next" : direction < 0 ? "day-enter-prev" : undefined}>
+      <Async q={stale ? { data: undefined } : q} isEmpty={(d) => !d.hours.length}>
         {(w) => {
           const lessons = day.lessons
             .map((l, i) => ({
@@ -295,6 +321,8 @@ export default function Timetable() {
           );
         }}
       </Async>
+      </div>
+      </div>
       {openEvents && (
         <EventsSheet
           title={openEvents.title}
