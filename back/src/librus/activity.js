@@ -12,6 +12,11 @@ const { kindOfStandard } = require("./attendance");
 const list = (json, key) => (Array.isArray(json?.[key]) ? json[key] : []);
 const str = (v) => (v == null ? "" : String(v).replace(/\r\n/g, "\n").trim());
 const byId = (json, key) => new Map(list(json, key).map((x) => [String(x.Id), x]));
+/** The numeric id the other screens use (attendance ids may come as "t123"). */
+const ref = (id) => {
+  const n = Number(String(id ?? "").replace(/[^\d]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
 const day = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v ?? "")) ? String(v).slice(0, 10) : "");
 /** "2026-12-03 14:32:10" / ISO → "2026-12-03T14:32:10" (Warsaw local time, as Librus sends it). */
 function stamp(v) {
@@ -49,7 +54,7 @@ function activityFromRest(raw, { since = "", limit = 150 } = {}) {
   const gradeCats = byId(raw["Grades/Categories"], "Categories");
   for (const g of list(raw.Grades, "Grades")) {
     push({
-      id: `grade:${g.Id}`, kind: "grade", at: stamp(g.AddDate || g.Date), by: person(g.AddedBy),
+      id: `grade:${g.Id}`, ref: ref(g.Id), kind: "grade", semester: Number(g.Semester) || null, at: stamp(g.AddDate || g.Date), by: person(g.AddedBy),
       subject: subjectOf(g.Subject), title: str(g.Grade), detail: str(gradeCats.get(String(g.Category?.Id))?.Name),
       date: day(g.Date),
       final: Boolean(g.IsSemester || g.IsFinal), proposed: Boolean(g.IsSemesterProposition || g.IsFinalProposition),
@@ -59,7 +64,7 @@ function activityFromRest(raw, { since = "", limit = 150 } = {}) {
   const eventCats = byId(raw["HomeWorks/Categories"], "Categories");
   for (const e of list(raw.HomeWorks, "HomeWorks")) {
     push({
-      id: `event:${e.Id}`, kind: "event", at: stamp(e.AddDate), by: person(e.CreatedBy),
+      id: `event:${e.Id}`, ref: ref(e.Id), kind: "event", at: stamp(e.AddDate), by: person(e.CreatedBy),
       subject: subjectOf(e.Subject), title: str(eventCats.get(String(e.Category?.Id))?.Name) || "wydarzenie",
       detail: str(e.Content), date: day(e.Date),
     });
@@ -71,7 +76,7 @@ function activityFromRest(raw, { since = "", limit = 150 } = {}) {
     const kind = kindOfStandard(type ?? a.Type);
     if (kind === "present") continue; // obecność is the normal case — not news
     push({
-      id: `attendance:${a.Id}`, kind: "attendance", at: stamp(a.AddDate), by: person(a.AddedBy),
+      id: `attendance:${a.Id}`, ref: ref(a.Id), kind: "attendance", at: stamp(a.AddDate), by: person(a.AddedBy),
       subject: subjectOf(null, a.Lesson), title: str(type?.Short), detail: str(type?.Name), date: day(a.Date),
       attendance: kind, lessonNo: a.LessonNo == null ? null : Number(a.LessonNo),
     });
@@ -79,14 +84,14 @@ function activityFromRest(raw, { since = "", limit = 150 } = {}) {
 
   for (const h of list(raw.HomeWorkAssignments, "HomeWorkAssignments")) {
     push({
-      id: `homework:${h.Id}`, kind: "homework", at: stamp(h.Date), by: person(h.Teacher),
+      id: `homework:${h.Id}`, ref: ref(h.Id), kind: "homework", at: stamp(h.Date), by: person(h.Teacher),
       subject: subjectOf(h.Subject, h.Lesson), title: str(h.Topic), detail: str(h.Text), date: day(h.DueDate),
     });
   }
 
   for (const n of list(raw.SchoolNotices, "SchoolNotices")) {
     push({
-      id: `notice:${n.Id}`, kind: "notice", at: stamp(n.CreationDate || n.StartDate), by: person(n.AddedBy),
+      id: `notice:${n.Id}`, ref: null, kind: "notice", at: stamp(n.CreationDate || n.StartDate), by: person(n.AddedBy),
       subject: "", title: str(n.Subject), detail: str(n.Content), date: day(n.StartDate),
     });
   }

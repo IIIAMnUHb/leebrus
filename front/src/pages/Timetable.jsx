@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client.js";
 import { Async } from "../components/Async.jsx";
@@ -11,6 +11,7 @@ import { entriesByDate, matchLessons } from "../lib/attendance.js";
 import { capitalize, eventColor, placeEvents } from "../lib/events.js";
 import { isRunning, useNow } from "../lib/useNow.js";
 import { useSwipe } from "../lib/useSwipe.js";
+import { useDeepLink } from "../lib/links.js";
 import { t } from "../i18n.js";
 
 function WeekStrip({ week, selected, onSelect, onShift }) {
@@ -115,6 +116,11 @@ export default function Timetable() {
   const ev = useApi((signal) => api.events(from, { signal }), [from]);
   const [openEvents, setOpenEvents] = useState(null);
   const now = useNow();
+  // /timetable?from=<date>&day=<date>&event=<id> (from Aktywność / Start)
+  useDeepLink(["event"], ev.data !== undefined, ({ event }) => {
+    const e = ev.data.find((x) => x.id === Number(event));
+    if (e) setOpenEvents({ title: e.subject || capitalize(e.category), events: [e] });
+  });
 
   const shift = (n) => {
     const base = parse(q.data?.from || from) || new Date();
@@ -149,7 +155,8 @@ export default function Timetable() {
     setSelected(date);
     if (!q.data.days.some((d) => d.date === date)) setParams({ from: date });
   };
-  const swipe = useSwipe({ onNext: () => goDay(1), onPrev: () => goDay(-1) });
+  const pager = useRef(null);
+  useSwipe(pager, { onNext: () => goDay(1), onPrev: () => goDay(-1) });
 
   const title = day
     ? parse(day.date).toLocaleDateString("pl-PL", {
@@ -178,11 +185,7 @@ export default function Timetable() {
         )
       }
     >
-      <div
-        className={`day-pager ${swipe.dragging ? "is-dragging" : ""}`}
-        style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
-        {...swipe.handlers}
-      >
+      <div ref={pager} className="day-pager">
       <div key={day?.date} className={direction > 0 ? "day-enter-next" : direction < 0 ? "day-enter-prev" : undefined}>
       <Async q={stale ? { data: undefined } : q} isEmpty={(d) => !d.hours.length}>
         {(w) => {

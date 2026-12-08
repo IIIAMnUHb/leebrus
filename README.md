@@ -12,7 +12,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-62%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-66%20passing-brightgreen)
 
 </div>
 
@@ -41,7 +41,7 @@
 | **Plan lekcji** | Неделя как в Календаре iOS, замены и отмены, **у каждого прошедшего урока — отметка посещаемости** («obecny», «nieobecny», «spóźniony»…), **kartkówki и sprawdziany из Terminarza** прямо на уроках |
 | **Oceny** | Оценки по семестрам, **средняя за семестр** и «przewidywana średnia na świadectwie», средняя по каждому предмету, семестровые и предложенные оценки |
 | **Frekwencja** | Процент посещаемости (кольцо, как в «Активности»), по каждому предмету, список пропусков с деталями; I / II семестр / весь год |
-| **Aktywność** | Лента изменений: кто и когда поставил оценку, добавил kartkówkę в Terminarz, отметил nieobecność, задал задание; нажатие ведёт в нужный раздел |
+| **Aktywność** | Отменённые уроки, замены и отсутствующие учителя на 2 недели; лента изменений: кто и когда поставил оценку, добавил kartkówkę в Terminarz, отметил nieobecność, задал задание. Нажатие открывает саму запись — как и «Nowe w Librusie» на Start |
 | **Zadania domowe** | Только просмотр: «Do zrobienia» с подписью «jutro / za 3 dni» и «Minione», фильтр по предмету, полный текст задания |
 | **Terminarz, Wiadomości** | Календарь, сообщения с вложениями, объявления |
 
@@ -98,7 +98,7 @@ cd ../front
 npm install && npm run dev           # фронт на :5173, /api проксируется на :3000
 ```
 
-Тесты: `cd back && npm test` — 62 теста: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
+Тесты: `cd back && npm test` — 66 тестов: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
 
 </details>
 
@@ -222,6 +222,16 @@ login + password ──▶ вход в Librus ──▶ token = randomBytes(256)
 Полные схемы ответов и коды ошибок — в [`api-contracts/`](api-contracts/).
 
 </details>
+
+---
+
+## Связь
+
+Что-то не работает или есть идея — пишите:
+
+- E-mail: [me@inot.dev](mailto:me@inot.dev)
+- Telegram: [@devinot](https://t.me/devinot)
+- GitHub: [issues](https://github.com/IIIAMnUHb/leebrus/issues)
 
 ---
 

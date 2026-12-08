@@ -72,7 +72,7 @@ export function Group({ header, footer, children, className = "" }) {
  * Table-view cell. Renders as a button/link when interactive.
  * `leading` — icon/badge on the left; `detail` — secondary value on the right.
  */
-export function Row({ leading, title, subtitle, detail, accessory, onClick, to, chevron, className = "", tone, ...rest }) {
+export function Row({ leading, title, subtitle, detail, accessory, onClick, to, href, chevron, className = "", tone, ...rest }) {
   const content = (
     <>
       {leading && <span className="row-leading">{leading}</span>}
@@ -82,10 +82,19 @@ export function Row({ leading, title, subtitle, detail, accessory, onClick, to, 
       </span>
       {detail !== undefined && detail !== null && detail !== "" && <span className="row-detail">{detail}</span>}
       {accessory}
-      {(chevron ?? Boolean(onClick || to)) && <Chevron />}
+      {(chevron ?? Boolean(onClick || to || href)) && <Chevron />}
     </>
   );
-  const cls = `row ${onClick || to ? "is-tappable" : ""} ${className}`;
+  const cls = `row ${onClick || to || href ? "is-tappable" : ""} ${className}`;
+  // External link (mail, Telegram, GitHub): leaves the app, so a new tab and no referrer.
+  if (href) {
+    const external = /^https?:/.test(href);
+    return (
+      <a href={href} className={cls} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} {...rest}>
+        {content}
+      </a>
+    );
+  }
   if (to) return <Link to={to} className={cls} {...rest}>{content}</Link>;
   if (onClick) return <button type="button" className={cls} onClick={onClick} {...rest}>{content}</button>;
   return <div className={cls} {...rest}>{content}</div>;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CONTACT } from "../lib/contact.js";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Group, Spinner } from "../components/ios.jsx";
@@ -86,6 +87,14 @@ export default function Login() {
           {busy ? <Spinner size={18} /> : t.login.submit}
         </button>
       </form>
+      <p className="login-help">
+        {t.login.help}{" "}
+        <a href={CONTACT.email.href}>{CONTACT.email.label}</a>
+        {` ${t.login.or} `}
+        <a href={CONTACT.telegram.href} target="_blank" rel="noopener noreferrer">
+          Telegram {CONTACT.telegram.label}
+        </a>
+      </p>
     </div>
   );
 }

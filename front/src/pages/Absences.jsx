@@ -3,6 +3,7 @@ import { api } from "../api/client.js";
 import { Async, Fields } from "../components/Async.jsx";
 import { Group, Row, Screen, Segmented, Sheet } from "../components/ios.jsx";
 import { useApi } from "../lib/useApi.js";
+import { useDeepLink } from "../lib/links.js";
 import { absenceColor } from "../lib/colors.js";
 import { currentSemester, fmtPercent, percentColor } from "../lib/attendance.js";
 import { parse } from "../lib/dates.js";
@@ -139,6 +140,21 @@ export default function Absences() {
   const [view, setView] = useState("stats");
   const [period, setPeriod] = useState(null); // null → current semester once data arrives
   const [open, setOpen] = useState(null);
+  // /absences?entry=<id>&date=<YYYY-MM-DD> (from Aktywność / Start)
+  useDeepLink(["entry", "date"], q.data !== undefined, ({ entry, date }) => {
+    const id = Number(entry);
+    for (const [i, days] of q.data.semesters.entries()) {
+      for (const d of days) {
+        const e = d.entries.find((x) => (id && x.id === id)) || (d.date === date && !id ? d.entries[0] : null);
+        if (e) {
+          setView("list");
+          setPeriod(i);
+          return setOpen({ entry: e, date: d.date });
+        }
+      }
+    }
+    setView("list");
+  });
 
   return (
     <Screen

@@ -14,6 +14,7 @@ import { dayLessons, roomLabel } from "../lib/lessons.js";
 import { isRunning, useNow } from "../lib/useNow.js";
 import { absenceColor, subjectColor } from "../lib/colors.js";
 import { currentSemester, fmtPercent, percentColor } from "../lib/attendance.js";
+import { describe, ItemRow } from "./Activity.jsx";
 import { t } from "../i18n.js";
 
 const NOTIF_LINKS = {
@@ -24,6 +25,39 @@ const NOTIF_LINKS = {
   calendar: "/calendar",
   homework: "/homework",
 };
+
+// Librus counts what is new per section; the newest records of that kind (from Aktywność)
+// are shown instead of the bare count, each opening the record itself.
+const NOTIF_KIND = { grades: "grade", absence: "attendance", calendar: "event", homework: "homework", announcements: "notice" };
+const PER_KIND = 3;
+
+function News({ notifications, activity }) {
+  const entries = Object.entries(notifications).filter(([, n]) => n > 0);
+  if (entries.length === 0) {
+    return (
+      <Group header={t.home.news}>
+        <Row title={t.home.nothingNew} className="row-muted" />
+      </Group>
+    );
+  }
+  const items = activity.data?.items || [];
+  let more = false;
+  const rows = entries.flatMap(([k, n]) => {
+    const kind = NOTIF_KIND[k];
+    const latest = kind ? items.filter((a) => a.kind === kind).slice(0, Math.min(n, PER_KIND)) : [];
+    if (!latest.length) {
+      return [<Row key={k} to={NOTIF_LINKS[k]} title={t.home.notif[k]} accessory={<span className="badge">{n}</span>} />];
+    }
+    if (n > latest.length) more = true;
+    return latest.map((a) => <ItemRow key={a.id} a={a} d={{ ...describe(a), by: a.by }} time={a.at.endsWith("00:00:00") ? undefined : a.at.slice(11, 16)} />);
+  });
+  return (
+    <Group header={t.home.news}>
+      {rows}
+      {more && <Row to="/activity" title={t.home.allChanges} className="row-link" />}
+    </Group>
+  );
+}
 
 function LuckyWidget({ overview }) {
   const n = overview.data?.luckyNumber;
@@ -222,6 +256,8 @@ function pinTiles(pins) {
 export default function Dashboard() {
   const { user } = useAuth();
   const overview = useApi((signal) => api.overview({ signal }), []);
+  // Only for "Nowe w Librusie": what exactly is new. A failure keeps the plain counts.
+  const activity = useApi((signal) => api.activity({ signal }), []);
   const week = useApi((signal) => api.timetable(undefined, { signal }), []);
   const fav = useFavStops();
   const { pins } = usePinnedBuses();
@@ -265,20 +301,7 @@ export default function Dashboard() {
       </div>
 
       <Async q={overview} isEmpty={() => false}>
-        {(o) => {
-          const items = Object.entries(o.notifications).filter(([, n]) => n > 0);
-          return (
-            <Group header={t.home.news}>
-              {items.length === 0 ? (
-                <Row title={t.home.nothingNew} className="row-muted" />
-              ) : (
-                items.map(([k, n]) => (
-                  <Row key={k} to={NOTIF_LINKS[k]} title={t.home.notif[k]} accessory={<span className="badge">{n}</span>} />
-                ))
-              )}
-            </Group>
-          );
-        }}
+        {(o) => <News notifications={o.notifications} activity={activity} />}
       </Async>
 
       <Async q={week} isEmpty={() => false}>

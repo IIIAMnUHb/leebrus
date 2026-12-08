@@ -3,6 +3,7 @@ import { api } from "../api/client.js";
 import { Async, Fields } from "../components/Async.jsx";
 import { Group, Screen, Segmented, Sheet } from "../components/ios.jsx";
 import { useApi } from "../lib/useApi.js";
+import { useDeepLink } from "../lib/links.js";
 import { gradeColor, subjectColor } from "../lib/colors.js";
 import { t } from "../i18n.js";
 
@@ -56,6 +57,21 @@ export default function Grades() {
   const q = useApi((signal) => api.grades({ signal }), []);
   const [semester, setSemester] = useState(0);
   const [open, setOpen] = useState(null);
+  // /grades?grade=<id>&s=<semester>&v=<value>&subject=<name> (from Aktywność / Start)
+  useDeepLink(["grade", "s", "v", "subject"], q.data !== undefined, ({ grade, s, v, subject }) => {
+    const id = Number(grade);
+    for (const row of q.data.subjects) {
+      for (const [i, sem] of row.semesters.entries()) {
+        const g = sem.grades.find((x) => x.id === id);
+        if (g) {
+          setSemester(i);
+          return setOpen({ grade: g, subject: row.subject });
+        }
+      }
+    }
+    if (Number(s) === 1 || Number(s) === 2) setSemester(Number(s) - 1);
+    if (v) setOpen({ grade: { id, value: v, info: "" }, subject: subject || "" });
+  });
 
   return (
     <Screen

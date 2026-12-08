@@ -3,6 +3,7 @@ import { api } from "../api/client.js";
 import { Async, Empty, Fields } from "../components/Async.jsx";
 import { Group, Row, Screen, Segmented, Sheet } from "../components/ios.jsx";
 import { useApi } from "../lib/useApi.js";
+import { useDeepLink } from "../lib/links.js";
 import { addDays, fmt, parse } from "../lib/dates.js";
 import { subjectColor } from "../lib/colors.js";
 import { t } from "../i18n.js";
@@ -67,6 +68,13 @@ export default function Homework() {
   const [open, setOpen] = useState(null);
   const { from, to } = schoolYearRange(today);
   const q = useApi((signal) => api.homeworkList({ from, to }, { signal }), [from, to]);
+  // /homework?id=<id> (from Aktywność / Start)
+  useDeepLink(["id"], q.data !== undefined, ({ id }) => {
+    const h = q.data.find((x) => x.id === Number(id));
+    if (!h) return;
+    setView(!h.to || h.to >= todayStr ? "upcoming" : "past");
+    setOpen(h);
+  });
   const subjects = [...new Set((q.data || []).map((h) => h.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pl"));
 
   return (

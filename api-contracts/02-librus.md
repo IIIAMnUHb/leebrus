@@ -83,7 +83,9 @@
 
 ## GET `/librus/activity?days=`
 
-Лента «Aktywność»: что добавили в Librus за последние `days` дней (1–120, по умолчанию 30), новые сверху, не больше 200 записей. Только JSON API через шлюз Synergia (у HTML-страниц нет времени добавления):
+Ответ: `{ "items": [...], "changes": [...] }`.
+
+**`items`** — лента «Aktywność»: что добавили в Librus за последние `days` дней (1–120, по умолчанию 30), новые сверху, не больше 200 записей. Только JSON API через шлюз Synergia (у HTML-страниц нет времени добавления). У каждой записи `ref` — id, по которому её открывают другие экраны (у оценки ещё `semester`):
 
 | `kind` | Источник | `at` (когда добавлено) | `by` | `title` / `detail` | `date` |
 |---|---|---|---|---|---|
@@ -102,6 +104,22 @@
 
 - `at` — местное время Варшавы `YYYY-MM-DDTHH:MM:SS` (как его отдаёт Librus); у `homework` только дата (`T00:00:00`).
 - Имена: `Subjects`, `Users`, `Lessons`. Если не отвечает один источник — пропадает только его часть; если не отвечает ни один — `502 LIBRUS_UNAVAILABLE`.
+
+**`changes`** — изменения на сегодня и 13 дней вперёд, по дате (Librus не сообщает, когда изменение внесли):
+
+| `kind` | Источник | Поля |
+|---|---|---|
+| `cancelled` | план уроков Synergia (как «Plan lekcji») | `date`, `lessonNo` (индекс в `hours`), `hour`, `subject`, `teacher`, `note` (метка Librus) |
+| `substitution` | то же, урок с `original` | плюс `original: { subject, teacher }` |
+| `changed` | то же, урок только с меткой | `note` |
+| `teacherAbsent` | JSON API `TeacherFreeDays` + `Users` (как Szkolny.eu) | `date`, `dateTo`, `timeFrom`/`timeTo` (`HH:MM` или `null`), `teacher`, `note` |
+
+`TeacherFreeDays` недоступен → только изменения плана.
+
+```json
+{ "id": "lesson:2026-12-08:2", "kind": "cancelled", "date": "2026-12-08", "dateTo": null, "lessonNo": 2,
+  "hour": "09:50 - 10:35", "subject": "Fizyka", "teacher": "Jan Zieliński", "original": null, "note": "odwołane" }
+```
 
 ## GET `/librus/grades`
 

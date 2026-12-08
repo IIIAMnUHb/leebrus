@@ -3,6 +3,7 @@ const express = require("express");
 const { loadHomework } = require("../librus/homework");
 const { loadEvents } = require("../librus/events");
 const { loadActivity } = require("../librus/activity");
+const { loadChanges } = require("../librus/changes");
 const { loadAttendance } = require("../librus/attendance");
 const { averagesFromRest, mergeAverages } = require("../librus/averages");
 const { rateLimit } = require("express-rate-limit");
@@ -85,7 +86,15 @@ module.exports = function librusRoutes({ librus }) {
     const days = c.intParam("days", req.query.days, { min: 1, max: 120, def: 30 });
     c.done();
     const since = fmt(addDays(new Date(), -days));
-    res.json(await call(req, `activity:${days}`, async (cl) => loadActivity(cl, { since, limit: 200 }, librus.log)));
+    res.json(
+      await call(req, `activity:${days}`, async (cl) => {
+        const [items, changes] = await Promise.all([
+          loadActivity(cl, { since, limit: 200 }, librus.log),
+          loadChanges(cl, new Date(), m.timetable, librus.log),
+        ]);
+        return { items, changes };
+      })
+    );
   });
 
   r.get("/grades", async (req, res) => {
