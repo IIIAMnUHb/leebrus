@@ -31,8 +31,8 @@ services:
       # port mapping rely on it). PORT/APP_PORT in .env only choose the HOST port.
       PORT: "3000"
     volumes:
-      # proxies/socks5.txt, proxies/http.txt — re-read every minute, no rebuild needed
-      - ../proxies:/app/proxies:ro
+      # proxies/*.txt — re-read every minute, no rebuild needed; writable for scripts/check-proxies.js
+      - ../proxies:/app/proxies
     ports:
       - "127.0.0.1:1255:3000"
     depends_on:
