@@ -6,6 +6,10 @@
 
 **Librus Synergia и автобусы Радома — в одном приложении, которое выглядит как родное на iPhone.**
 
+### 🌐 [lb.inot.dev](https://lb.inot.dev/) — официальный адрес приложения
+
+<sub>Откройте на телефоне и добавьте на экран «Домой». Попробовать без аккаунта Librus: логин <b>aaa</b>, пароль <b>bbb</b>.</sub>
+
 ![Node](https://img.shields.io/badge/Node.js-20.19+-339933?logo=nodedotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
@@ -30,7 +34,7 @@
 <p align="center"><sub>Скриншоты сняты на тестовых данных: ученица и оценки выдуманы.</sub></p>
 
 > [!TIP]
-> **Демо без аккаунта Librus.** Логин **`aaa`**, пароль **`bbb`** — откроется выдуманная ученица «Zuzanna Wiśniewska, klasa 2 B». Неделя, оценки, frekwencja, Terminarz, задания, сообщения и изменения в плане строятся вокруг сегодняшней даты, поэтому всегда выглядят актуально. Сервер при этом **ни разу не обращается к Librus**; автобусы — настоящие, онлайн.
+> **Демо без аккаунта Librus** — на [lb.inot.dev](https://lb.inot.dev/). Логин **`aaa`**, пароль **`bbb`** — откроется выдуманная ученица «Zuzanna Wiśniewska, klasa 2 B». Неделя, оценки, frekwencja, Terminarz, задания, сообщения и изменения в плане строятся вокруг сегодняшней даты, поэтому всегда выглядят актуально. Сервер при этом **ни разу не обращается к Librus**; автобусы — настоящие, онлайн.
 
 ---
 
