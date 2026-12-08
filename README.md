@@ -16,7 +16,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-72%20passing-brightgreen)
 
 </div>
 
@@ -80,8 +80,9 @@ cp .env.example .env
 ```ini
 SESSION_PEPPER=   # node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 POSTGRES_PASSWORD=   # любой надёжный пароль
-LIBRUS_PROXIES=   # необязательно: socks5://user:pass@host:port,...
 ```
+
+Прокси (необязательно) — не в `.env`, а в папке [`proxies/`](proxies/README.md): `proxies/socks5.txt` и/или `proxies/http.txt`, по одной на строку (`host:port`, `host:port:user:pass`, `user:pass@host:port`).
 
 Затем из корня репозитория:
 
@@ -105,7 +106,7 @@ cd ../front
 npm install && npm run dev           # фронт на :5173, /api проксируется на :3000
 ```
 
-Тесты: `cd back && npm test` — 68 тестов: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
+Тесты: `cd back && npm test` — 72 теста: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
 
 </details>
 
@@ -140,7 +141,7 @@ login + password ──▶ вход в Librus ──▶ token = randomBytes(256)
 - Rate limit: вход — 5 попыток / 15 мин на IP, Librus — 60 запросов / мин на сессию, автобусы — 120 / мин на IP.
 - Ответы с персональными данными — `Cache-Control: no-store`. Выход из аккаунта удаляет сессию безвозвратно.
 
-Все запросы к Librus идут через **SOCKS5-прокси** из `LIBRUS_PROXIES`. Прокси закрепляется за сессией; при сетевой ошибке берётся другой, а сессия перелогинивается.
+Все запросы к Librus идут через **SOCKS5- или HTTP-прокси** из [`proxies/`](proxies/README.md) (файлы в `.gitignore`, перечитываются раз в минуту). Прокси закрепляется за сессией; при сетевой ошибке берётся другая, а сессия перелогинивается; прокси, отвергшая логин/пароль, откладывается на 30 минут. Проверить все: `docker exec multitool_app node scripts/check-proxies.js`.
 
 ---
 
@@ -200,7 +201,6 @@ login + password ──▶ вход в Librus ──▶ token = randomBytes(256)
 | `SESSION_PEPPER` | — **обязательно**, ≥ 32 байт | Серверный секрет HKDF. Смена = все сессии становятся нечитаемыми |
 | `SESSION_TTL_DAYS` | `30` | Срок жизни неактивной сессии |
 | `CLIENT_CACHE_TTL_SEC` | `600` | Сколько держать расшифрованный клиент Librus в памяти |
-| `LIBRUS_PROXIES` | пусто | `socks5://user:pass@host:port,...`; пусто — напрямую |
 | `LIBRUS_TIMEOUT_MS` | `30000` | Таймаут запросов к Librus |
 | `TRUST_PROXY` | `false` | `true` за reverse proxy (правильный IP для rate limit) |
 | `DEMO_LOGIN` / `DEMO_PASSWORD` | `aaa` / `bbb` | Демо-аккаунт с выдуманными данными, без Librus. `DEMO_LOGIN=` (пусто) — выключить |

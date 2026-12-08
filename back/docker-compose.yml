@@ -30,6 +30,9 @@ services:
       # Inside the container the app always listens on 3000 (the healthcheck and the
       # port mapping rely on it). PORT/APP_PORT in .env only choose the HOST port.
       PORT: "3000"
+    volumes:
+      # proxies/socks5.txt, proxies/http.txt — re-read every minute, no rebuild needed
+      - ../proxies:/app/proxies:ro
     ports:
       - "127.0.0.1:1255:3000"
     depends_on:

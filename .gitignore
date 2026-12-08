@@ -8,6 +8,10 @@ front/dist/
 .env.*
 !.env.example
 
+# proxy lists hold credentials: only proxies/README.md is committed
+proxies/*
+!proxies/README.md
+
 # local notes and scratch files (SMALL_README.md holds proxy credentials)
 SMALL_README.md
 test.js

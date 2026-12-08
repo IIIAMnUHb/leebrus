@@ -84,7 +84,7 @@ class LibrusService {
         if (isNetworkError(err)) {
           this.log.warn("librus.authorize.network", { attempt, err: this.log.describeError(err) });
           if (!this.proxies.enabled) break;
-          this.proxies.markBad(proxy);
+          this.proxies.markBad(proxy, err);
           tried.push(proxy);
           proxy = this.proxies.pick(tried);
           continue;
@@ -239,7 +239,7 @@ class LibrusService {
         await this._relogin(entry, false);
       } else if (isNetworkError(err)) {
         this.log.warn("librus.request.network", { err: this.log.describeError(err) });
-        this.proxies.markBad(entry.payload.proxy);
+        this.proxies.markBad(entry.payload.proxy, err);
         await this._relogin(entry, true);
       } else {
         throw this._mapError(err);

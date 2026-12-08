@@ -13,7 +13,13 @@ async function main() {
   const cfg = config.validate(config.load());
   const pool = await db.connect(cfg.databaseUrl);
   const store = createPgStore(pool);
-  const proxies = new ProxyPool(cfg.librusProxies);
+  const proxies = ProxyPool.fromDir(cfg.proxiesDir);
+  const reportProxies = (event, { invalid, files }) =>
+    log[invalid.length ? "warn" : "info"](event, { dir: cfg.proxiesDir, files, ...proxies.summary(), invalid });
+  reportProxies("proxies.loaded", proxies.reload());
+  if (cfg.legacyProxiesEnv) {
+    log.warn("proxies.envIgnored", { hint: "LIBRUS_PROXIES is no longer read: move the proxies to proxies/socks5.txt" });
+  }
   const stops = StopIndex.fromFile(cfg.stopsPath);
 
   const librus = new LibrusService({
@@ -33,6 +39,12 @@ async function main() {
     setInterval(() => {
       librus.sweep();
       buses.sweep();
+      try {
+        const r = proxies.reload();
+        if (r.changed) reportProxies("proxies.reloaded", r);
+      } catch (err) {
+        log.warn("proxies.reload.failed", { err: log.describeError(err) });
+      }
     }, 60 * 1000),
     setInterval(() => {
       store

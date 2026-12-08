@@ -26,7 +26,9 @@ function load() {
     sessionPepper: pepper,
     sessionTtlDays: int("SESSION_TTL_DAYS", 30, { min: 1, max: 365 }),
     clientCacheTtlSec: int("CLIENT_CACHE_TTL_SEC", 600, { min: 0, max: 86400 }),
-    librusProxies: list("LIBRUS_PROXIES"),
+    // Proxies live in files (proxies/socks5.txt, proxies/http.txt), not in the environment.
+    proxiesDir: path.resolve(__dirname, "..", process.env.PROXIES_DIR || "../proxies"),
+    legacyProxiesEnv: list("LIBRUS_PROXIES").length > 0,
     librusTimeoutMs: int("LIBRUS_TIMEOUT_MS", 30000, { min: 1000, max: 120000 }),
     trustProxy: process.env.TRUST_PROXY === "true",
     staticDir: path.resolve(__dirname, "..", process.env.STATIC_DIR || "../front/dist"),
@@ -47,9 +49,6 @@ function validate(config) {
       "SESSION_PEPPER is required and must be at least 32 bytes. " +
         "Generate: node -e \"console.log(require('crypto').randomBytes(32).toString('base64url'))\""
     );
-  }
-  for (const p of config.librusProxies) {
-    if (!/^socks[45]h?:\/\//.test(p)) throw new Error(`Invalid proxy URL in LIBRUS_PROXIES (must be socks4/5)`);
   }
   return config;
 }

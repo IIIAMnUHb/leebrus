@@ -1,19 +1,24 @@
 "use strict";
-// librus-api, extended so that every request goes through a SOCKS proxy.
+// librus-api, extended so that every request goes through a proxy (SOCKS5 or HTTP CONNECT).
 //
 // Upstream builds its axios instance with axios-cookiejar-support, which refuses
 // custom http(s) agents. We override _initializeCaller() and attach cookie-aware
-// agents ourselves (http-cookie-agent wrapping socks-proxy-agent), keeping all of
+// agents ourselves (http-cookie-agent wrapping socks-/https-proxy-agent), keeping all of
 // the library's auth flow and HTML parsers untouched.
 
 const axios = require("axios");
 const { CookieJar } = require("tough-cookie");
 const { createCookieAgent, HttpCookieAgent, HttpsCookieAgent } = require("http-cookie-agent/http");
 const { SocksProxyAgent } = require("socks-proxy-agent");
+const { HttpsProxyAgent } = require("https-proxy-agent");
 const Librus = require("librus-api");
 const { LibrusSessionExpired } = require("../errors");
 
 const SocksCookieAgent = createCookieAgent(SocksProxyAgent);
+const HttpProxyCookieAgent = createCookieAgent(HttpsProxyAgent);
+/** socks5://… → SOCKS agent, http(s)://… → HTTP CONNECT tunnel (Librus is HTTPS only). */
+const proxyAgent = (proxy, opts) =>
+  /^https?:/.test(proxy) ? new HttpProxyCookieAgent(proxy, opts) : new SocksCookieAgent(proxy, opts);
 const PAGE_URL = "https://synergia.librus.pl";
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -59,7 +64,7 @@ function parseHomeworkRows($) {
 class ProxiedLibrus extends Librus {
   /**
    * @param {object} opts
-   * @param {string|null} opts.proxy   socks5://user:pass@host:port or null for direct
+   * @param {string|null} opts.proxy   socks5://… or http://user:pass@host:port, null for direct
    * @param {object|null} opts.cookies tough-cookie serialized jar to restore
    * @param {number} opts.timeoutMs
    */
@@ -87,12 +92,12 @@ class ProxiedLibrus extends Librus {
     }
     const proxy = this.options.proxy;
     const agentOpts = { cookies: { jar }, keepAlive: true };
-    const httpAgent = proxy ? new SocksCookieAgent(proxy, agentOpts) : new HttpCookieAgent(agentOpts);
-    const httpsAgent = proxy ? new SocksCookieAgent(proxy, agentOpts) : new HttpsCookieAgent(agentOpts);
+    const httpAgent = proxy ? proxyAgent(proxy, agentOpts) : new HttpCookieAgent(agentOpts);
+    const httpsAgent = proxy ? proxyAgent(proxy, agentOpts) : new HttpsCookieAgent(agentOpts);
     this.caller = axios.create({
       httpAgent,
       httpsAgent,
-      proxy: false, // never pick up HTTP(S)_PROXY from env: traffic goes through our SOCKS agent
+      proxy: false, // never pick up HTTP(S)_PROXY from env: traffic goes through our proxy agent
       timeout: this.options.requestTimeout,
       maxContentLength: 10 * 1024 * 1024,
       maxBodyLength: 1024 * 1024,

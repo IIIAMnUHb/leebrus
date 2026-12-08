@@ -60,8 +60,28 @@ docker info >/dev/null 2>&1 || fail "Cannot talk to the Docker daemon (is it run
 env_value() { grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- || true; }
 pepper="$(env_value SESSION_PEPPER)"
 ((${#pepper} >= 32)) || fail "SESSION_PEPPER in back/.env must be at least 32 characters."
-[[ -n "$(env_value LIBRUS_PROXIES)" ]] || echo "  note: LIBRUS_PROXIES is empty — Librus will be called directly, without proxies."
 [[ -n "$(env_value POSTGRES_PASSWORD)" ]] || fail "POSTGRES_PASSWORD must be set in back/.env."
+
+# Proxies moved from LIBRUS_PROXIES in back/.env to proxies/*.txt: move them once (values are never printed).
+PROXY_DIR="$ROOT/proxies"
+mkdir -p "$PROXY_DIR"
+legacy="$(env_value LIBRUS_PROXIES)"
+if [[ -n "$legacy" ]]; then
+  if [[ -s "$PROXY_DIR/socks5.txt" ]]; then
+    echo "  note: proxies/socks5.txt already exists — LIBRUS_PROXIES in back/.env is ignored, delete that line."
+  else
+    tr -d "\"'" <<<"$legacy" | tr ', ' '\n\n' | sed '/^$/d' >"$PROXY_DIR/socks5.txt"
+    cp -p "$ENV_FILE" "$ENV_FILE.bak"
+    sed -i '/^LIBRUS_PROXIES=/d; /^# Comma separated socks5/d' "$ENV_FILE"
+    ok "Moved $(wc -l <"$PROXY_DIR/socks5.txt") proxies from back/.env to proxies/socks5.txt (old .env: back/.env.bak)"
+  fi
+fi
+proxy_count="$(cat "$PROXY_DIR"/socks5.txt "$PROXY_DIR"/http.txt 2>/dev/null | sed 's/#.*//' | grep -c '[^[:space:]]' || true)"
+if ((proxy_count > 0)); then
+  ok "Proxies: $proxy_count in proxies/ (socks5.txt, http.txt)"
+else
+  echo "  note: no proxies in proxies/socks5.txt or proxies/http.txt — Librus will be called directly."
+fi
 ok "Docker, Compose and back/.env look fine"
 
 cd "$COMPOSE_DIR"
