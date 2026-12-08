@@ -65,11 +65,22 @@ function limitConcurrency(instance, proxy) {
 }
 
 /**
+ * HTTPS proxies often have self-signed certificates: the TLS connection TO THE PROXY accepts any.
+ * Only that one: `connectOpts` is what https-proxy-agent uses for the proxy socket, while
+ * Librus's own certificate (the TLS inside the tunnel) is still verified. Passing
+ * rejectUnauthorized to the constructor instead would also reach the Librus connection.
+ */
+function trustAnyProxyCert(agent) {
+  if (agent.proxy?.protocol === "https:") agent.connectOpts.rejectUnauthorized = false;
+  return agent;
+}
+
+/**
  * socks5://… → SOCKS agent; http://… → HTTP CONNECT tunnel (Librus is HTTPS only);
- * https://… → the same tunnel inside TLS to the proxy (https-proxy-agent verifies its certificate).
+ * https://… → the same tunnel inside TLS to the proxy (any proxy certificate, see above).
  */
 const proxyAgent = (proxy, opts) =>
-  /^https?:/.test(proxy) ? new HttpProxyCookieAgent(proxy, opts) : new SocksCookieAgent(proxy, opts);
+  /^https?:/.test(proxy) ? trustAnyProxyCert(new HttpProxyCookieAgent(proxy, opts)) : new SocksCookieAgent(proxy, opts);
 const PAGE_URL = "https://synergia.librus.pl";
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -218,4 +229,4 @@ class ProxiedLibrus extends Librus {
   }
 }
 
-module.exports = { ProxiedLibrus, parseHomeworkRows, isNoAccessPage, LibrusRestError, PER_PROXY };
+module.exports = { ProxiedLibrus, parseHomeworkRows, isNoAccessPage, LibrusRestError, PER_PROXY, trustAnyProxyCert };

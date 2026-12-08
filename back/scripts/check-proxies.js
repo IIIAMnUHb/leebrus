@@ -6,11 +6,12 @@ const { SocksProxyAgent } = require("socks-proxy-agent");
 const { HttpsProxyAgent } = require("https-proxy-agent");
 const { load } = require("../src/config");
 const { ProxyPool, redact } = require("../src/librus/proxies");
+const { trustAnyProxyCert } = require("../src/librus/client");
 
 const TARGET = "https://synergia.librus.pl/loguj";
 
 async function check(url) {
-  const agent = /^https?:/.test(url) ? new HttpsProxyAgent(url) : new SocksProxyAgent(url);
+  const agent = /^https?:/.test(url) ? trustAnyProxyCert(new HttpsProxyAgent(url)) : new SocksProxyAgent(url);
   const t = Date.now();
   try {
     const res = await axios.get(TARGET, { httpsAgent: agent, proxy: false, timeout: 20000, validateStatus: () => true, maxRedirects: 0 });

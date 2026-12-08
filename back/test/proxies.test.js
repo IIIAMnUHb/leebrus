@@ -139,10 +139,23 @@ test("HTTPS proxy: TLS to the proxy, then CONNECT with Proxy-Authorization", asy
   assert.equal(body, "hello through tls");
   assert.equal(Buffer.from(auth, "base64").toString(), "u:p:q");
 
-  // A certificate the proxy cannot prove is refused (no silent downgrade).
-  const strict = new HttpsProxyAgent(`https://localhost:${proxy.address().port}`);
+  // The app accepts any proxy certificate (self-signed here, no `ca`)...
+  const { trustAnyProxyCert } = require("../src/librus/client");
+  const https = require("node:https");
+  const loose = () => trustAnyProxyCert(new HttpsProxyAgent(`https://localhost:${proxy.address().port}`));
+  const plain = await new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${target.address().port}/`, { agent: loose() }, (res) => {
+      let s = "";
+      res.on("data", (d) => (s += d)).on("end", () => resolve(s));
+    }).on("error", reject);
+  });
+  assert.equal(plain, "hello through tls");
+  // ...but the server behind the tunnel (Librus) must still prove its certificate.
+  const tlsTarget = https.createServer({ key: fs.readFileSync(path.join(dir, "k.pem")), cert }, (req, res) => res.end("x"));
+  await new Promise((r) => tlsTarget.listen(0, r));
+  t.after(() => tlsTarget.close());
   await assert.rejects(
-    new Promise((resolve, reject) => http.get(`http://127.0.0.1:${target.address().port}/`, { agent: strict }, resolve).on("error", reject)),
+    new Promise((resolve, reject) => https.get(`https://localhost:${tlsTarget.address().port}/`, { agent: loose() }, resolve).on("error", reject)),
     /self.signed|certificate/i
   );
 
@@ -151,4 +164,6 @@ test("HTTPS proxy: TLS to the proxy, then CONNECT with Proxy-Authorization", asy
   await Promise.resolve(c._callerReady).catch(() => {});
   assert.ok(c.caller.defaults.httpsAgent instanceof HttpsProxyAgent);
   assert.equal(c.caller.defaults.httpsAgent.proxy.protocol, "https:");
+  assert.equal(c.caller.defaults.httpsAgent.connectOpts.rejectUnauthorized, false); // the proxy socket only
+  assert.notEqual(c.caller.defaults.httpsAgent.options?.rejectUnauthorized, false); // not the Librus TLS
 });
