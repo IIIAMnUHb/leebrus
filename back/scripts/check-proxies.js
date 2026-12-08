@@ -26,6 +26,14 @@ const args = new Set(process.argv.slice(2));
 const DRY = args.has("--dry-run");
 const FORCE = args.has("--force");
 
+function writable(p) {
+  try {
+    fs.accessSync(p, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function once(url) {
@@ -71,6 +79,13 @@ async function check(url) {
   console.log(`${dir}: ${Object.keys(texts).join(", ") || "no files"}; ${entries.length} proxies, up to ${ATTEMPTS} attempts each`);
   if (!entries.length) return console.log("No proxies — Librus is called directly.");
 
+  // Say it before a minute of checking, not after: removing needs write access to the files.
+  const readOnly = DRY ? [] : Object.keys(texts).filter((f) => !writable(path.join(dir, f)));
+  if (readOnly.length) {
+    console.log(`  note: no write access to ${readOnly.join(", ")} — dead proxies will only be listed.`);
+    console.log(`        To remove them run as root: docker exec -u root multitool_app node scripts/check-proxies.js`);
+  }
+
   const results = await Promise.all(entries.map(async (e) => ({ ...e, r: await check(e.url) })));
   for (const { file, url, r } of results) {
     const where = `${redact(url)} (${file})`.padEnd(48);
@@ -81,6 +96,10 @@ async function check(url) {
   if (!dead.length) return;
 
   if (DRY) return console.log("--dry-run: nothing removed.");
+  if (readOnly.length) {
+    process.exitCode = 1;
+    return console.log("Nothing removed (no write access). Run: docker exec -u root multitool_app node scripts/check-proxies.js");
+  }
   if (dead.length === results.length && !FORCE) {
     process.exitCode = 1;
     return console.log("All proxies failed — probably Librus or this server's network, not the proxies. Nothing removed (--force to remove anyway).");
