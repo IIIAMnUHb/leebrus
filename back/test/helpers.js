@@ -55,7 +55,7 @@ function fakeLibrus({ accounts = { jan: "secret" }, downProxies = new Set() } = 
   return world;
 }
 
-function makeService({ proxies = [], world = fakeLibrus(), now } = {}) {
+function makeService({ proxies = [], world = fakeLibrus(), now, demo = null } = {}) {
   const store = createMemoryStore();
   const service = new LibrusService({
     store,
@@ -64,6 +64,7 @@ function makeService({ proxies = [], world = fakeLibrus(), now } = {}) {
     createClient: world.createClient,
     log: silentLog,
     ...(now ? { now } : {}),
+    demo,
   });
   return { store, service, world };
 }

@@ -9,6 +9,7 @@
 const crypto = require("../security/crypto");
 const { E, ApiError, LibrusSessionExpired } = require("../errors");
 const { ProxiedLibrus } = require("./client");
+const { createDemoClient } = require("./demo");
 const mappers = require("./mappers");
 const defaultLog = require("../logger");
 
@@ -53,8 +54,9 @@ class LibrusService {
     createClient = (opts) => new ProxiedLibrus(opts),
     log = defaultLog,
     now = Date.now,
+    demo = null, // { login, password }: the demo account, served by createDemoClient without Librus
   }) {
-    Object.assign(this, { store, proxies, pepper, ttlDays, timeoutMs, createClient, log, now });
+    Object.assign(this, { store, proxies, pepper, ttlDays, timeoutMs, createClient, log, now, demo });
     this.clientTtlMs = clientCacheTtlSec * 1000;
     this.entries = new Map(); // session id → decrypted session (in memory only, short-lived)
     this.responses = new Map(); // `${id}|${key}` → { exp, value }
@@ -65,7 +67,12 @@ class LibrusService {
   }
 
   /** Log in to Librus, failing over to another proxy on network errors. */
+  _isDemo(login, password) {
+    return Boolean(this.demo?.login) && login === this.demo.login && password === this.demo.password;
+  }
+
   async _authorize(login, password, preferredProxy = null) {
+    if (this._isDemo(login, password)) return { client: createDemoClient(), proxy: null };
     const tried = [];
     let proxy = preferredProxy && this.proxies.has(preferredProxy) ? preferredProxy : this.proxies.pick();
     for (let attempt = 0; attempt < MAX_LOGIN_ATTEMPTS; attempt++) {
@@ -214,6 +221,9 @@ class LibrusService {
 
   async _run(entry, fn) {
     if (entry.relogin) await entry.relogin.catch(() => {});
+    if (!entry.client && this._isDemo(entry.payload.login, entry.payload.password)) {
+      entry.client = createDemoClient();
+    }
     if (!entry.client) {
       const proxy =
         entry.payload.proxy && this.proxies.has(entry.payload.proxy) ? entry.payload.proxy : this.proxies.pick();

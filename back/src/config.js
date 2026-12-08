@@ -31,6 +31,11 @@ function load() {
     trustProxy: process.env.TRUST_PROXY === "true",
     staticDir: path.resolve(__dirname, "..", process.env.STATIC_DIR || "../front/dist"),
     stopsPath: path.resolve(__dirname, "..", process.env.STOPS_PATH || "../STOPS.json"),
+    // Demo account for showing the app ("aaa" / "bbb"); DEMO_LOGIN= (empty) turns it off.
+    demo: process.env.DEMO_LOGIN === "" ? null : {
+      login: process.env.DEMO_LOGIN || "aaa",
+      password: process.env.DEMO_PASSWORD || "bbb",
+    },
     busesBaseUrl: process.env.BUSES_BASE_URL || "http://rkm.mzdik.radom.pl",
   };
 }

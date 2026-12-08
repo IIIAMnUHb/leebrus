@@ -23,6 +23,7 @@ async function main() {
     ttlDays: cfg.sessionTtlDays,
     clientCacheTtlSec: cfg.clientCacheTtlSec,
     timeoutMs: cfg.librusTimeoutMs,
+    demo: cfg.demo,
   });
   const buses = new BusService({ stops, baseUrl: cfg.busesBaseUrl });
 

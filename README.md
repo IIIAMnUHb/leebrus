@@ -12,7 +12,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-66%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
 
 </div>
 
@@ -28,6 +28,9 @@
 </p>
 
 <p align="center"><sub>Скриншоты сняты на тестовых данных: ученица и оценки выдуманы.</sub></p>
+
+> [!TIP]
+> **Демо без аккаунта Librus.** Логин **`aaa`**, пароль **`bbb`** — откроется выдуманная ученица «Zuzanna Wiśniewska, klasa 2 B». Неделя, оценки, frekwencja, Terminarz, задания, сообщения и изменения в плане строятся вокруг сегодняшней даты, поэтому всегда выглядят актуально. Сервер при этом **ни разу не обращается к Librus**; автобусы — настоящие, онлайн.
 
 ---
 
@@ -98,7 +101,7 @@ cd ../front
 npm install && npm run dev           # фронт на :5173, /api проксируется на :3000
 ```
 
-Тесты: `cd back && npm test` — 66 тестов: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
+Тесты: `cd back && npm test` — 68 тестов: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
 
 </details>
 
@@ -196,6 +199,7 @@ login + password ──▶ вход в Librus ──▶ token = randomBytes(256)
 | `LIBRUS_PROXIES` | пусто | `socks5://user:pass@host:port,...`; пусто — напрямую |
 | `LIBRUS_TIMEOUT_MS` | `30000` | Таймаут запросов к Librus |
 | `TRUST_PROXY` | `false` | `true` за reverse proxy (правильный IP для rate limit) |
+| `DEMO_LOGIN` / `DEMO_PASSWORD` | `aaa` / `bbb` | Демо-аккаунт с выдуманными данными, без Librus. `DEMO_LOGIN=` (пусто) — выключить |
 
 </details>
 
