@@ -16,7 +16,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-72%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-73%20passing-brightgreen)
 
 </div>
 
@@ -106,7 +106,7 @@ cd ../front
 npm install && npm run dev           # фронт на :5173, /api проксируется на :3000
 ```
 
-Тесты: `cd back && npm test` — 72 теста: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
+Тесты: `cd back && npm test` — 73 теста: шифрование сессий, разбор Librus и MZDiK, frekwencja и средние, релогин и смена прокси, HTTP-уровень, rate limit.
 
 </details>
 

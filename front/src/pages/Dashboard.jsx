@@ -256,8 +256,10 @@ function pinTiles(pins) {
 export default function Dashboard() {
   const { user } = useAuth();
   const overview = useApi((signal) => api.overview({ signal }), []);
-  // Only for "Nowe w Librusie": what exactly is new. A failure keeps the plain counts.
-  const activity = useApi((signal) => api.activity({ signal }), []);
+  // Only for "Nowe w Librusie": what exactly is new. Loaded only when Librus reports something
+  // new in a section that has records (it is ~16 requests to Librus); a failure keeps the counts.
+  const hasNews = Object.keys(NOTIF_KIND).some((k) => overview.data?.notifications?.[k] > 0);
+  const activity = useApi((signal) => api.activity({ signal }), [], { enabled: hasNews });
   const week = useApi((signal) => api.timetable(undefined, { signal }), []);
   const fav = useFavStops();
   const { pins } = usePinnedBuses();

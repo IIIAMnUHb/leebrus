@@ -63,3 +63,32 @@ test("a proxy refusing our credentials is benched for 30 minutes, other failures
   assert.equal(pool.benchedUntil.get("socks5://a:1"), AUTH_BENCH_MS);
   assert.equal(pool.benchedUntil.get("socks5://b:1"), BENCH_MS);
 });
+
+test("no more than PER_PROXY requests at a time through one proxy, for all clients together", async (t) => {
+  const http = require("node:http");
+  const { ProxiedLibrus, PER_PROXY } = require("../src/librus/client");
+  let active = 0;
+  let peak = 0;
+  const server = http.createServer((req, res) => {
+    active++;
+    peak = Math.max(peak, active);
+    setTimeout(() => {
+      active--;
+      res.end(req.url === "/fail" ? "" : "ok");
+    }, 30);
+  });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const a = new ProxiedLibrus({});
+  const b = new ProxiedLibrus({});
+  await Promise.all([a._callerReady, b._callerReady]);
+  const calls = [];
+  for (let i = 0; i < 12; i++) calls.push((i % 2 ? a : b).caller.get(`${base}/${i}`));
+  calls.push(a.caller.get(`${base}/missing`, { timeout: 1 }).catch(() => "failed")); // errors free their slot too
+  const results = await Promise.all(calls);
+  assert.equal(peak, PER_PROXY);
+  assert.equal(results.length, 13);
+  const after = await a.caller.get(`${base}/again`);
+  assert.equal(after.data, "ok");
+});

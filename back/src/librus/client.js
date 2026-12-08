@@ -16,6 +16,54 @@ const { LibrusSessionExpired } = require("../errors");
 
 const SocksCookieAgent = createCookieAgent(SocksProxyAgent);
 const HttpProxyCookieAgent = createCookieAgent(HttpsProxyAgent);
+/**
+ * At most PER_PROXY requests at a time through one proxy (for all sessions together; "direct"
+ * when there is none). Cheap proxies cap simultaneous connections and drop the rest
+ * ("Socket closed"), then refuse logins for a while; one Aktywność load alone is ~16 requests.
+ */
+const PER_PROXY = 4;
+const gates = new Map(); // proxy → { active, queue }
+function gate(proxy) {
+  const key = proxy || "direct";
+  if (!gates.has(key)) gates.set(key, { active: 0, queue: [] });
+  return gates.get(key);
+}
+function acquire(g) {
+  if (g.active < PER_PROXY) {
+    g.active++;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => g.queue.push(resolve));
+}
+function release(g) {
+  const next = g.queue.shift();
+  if (next) next(); // the slot passes straight to the next request
+  else g.active--;
+}
+/** Wraps an axios instance so that each request holds a slot of its proxy's gate. */
+function limitConcurrency(instance, proxy) {
+  const g = gate(proxy);
+  const done = (config) => {
+    if (config?.__slot) {
+      config.__slot = false;
+      release(g);
+    }
+  };
+  instance.interceptors.request.use(async (config) => {
+    await acquire(g);
+    config.__slot = true;
+    return config;
+  });
+  instance.interceptors.response.use(
+    (res) => (done(res.config), res),
+    (err) => {
+      done(err?.config);
+      throw err;
+    }
+  );
+  return instance;
+}
+
 /** socks5://… → SOCKS agent, http(s)://… → HTTP CONNECT tunnel (Librus is HTTPS only). */
 const proxyAgent = (proxy, opts) =>
   /^https?:/.test(proxy) ? new HttpProxyCookieAgent(proxy, opts) : new SocksCookieAgent(proxy, opts);
@@ -94,7 +142,7 @@ class ProxiedLibrus extends Librus {
     const agentOpts = { cookies: { jar }, keepAlive: true };
     const httpAgent = proxy ? proxyAgent(proxy, agentOpts) : new HttpCookieAgent(agentOpts);
     const httpsAgent = proxy ? proxyAgent(proxy, agentOpts) : new HttpsCookieAgent(agentOpts);
-    this.caller = axios.create({
+    this.caller = limitConcurrency(axios.create({
       httpAgent,
       httpsAgent,
       proxy: false, // never pick up HTTP(S)_PROXY from env: traffic goes through our proxy agent
@@ -102,7 +150,7 @@ class ProxiedLibrus extends Librus {
       maxContentLength: 10 * 1024 * 1024,
       maxBodyLength: 1024 * 1024,
       headers: { "User-Agent": USER_AGENT, Referer: "https://portal.librus.pl/rodzina/synergia/loguj" },
-    });
+    }), proxy);
   }
 
   async authorize(login, pass) {
@@ -167,4 +215,4 @@ class ProxiedLibrus extends Librus {
   }
 }
 
-module.exports = { ProxiedLibrus, parseHomeworkRows, isNoAccessPage, LibrusRestError };
+module.exports = { ProxiedLibrus, parseHomeworkRows, isNoAccessPage, LibrusRestError, PER_PROXY };
