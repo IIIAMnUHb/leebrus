@@ -76,11 +76,11 @@ if [[ -n "$legacy" ]]; then
     ok "Moved $(wc -l <"$PROXY_DIR/socks5.txt") proxies from back/.env to proxies/socks5.txt (old .env: back/.env.bak)"
   fi
 fi
-proxy_count="$(cat "$PROXY_DIR"/socks5.txt "$PROXY_DIR"/http.txt 2>/dev/null | sed 's/#.*//' | grep -c '[^[:space:]]' || true)"
+proxy_count="$(cat "$PROXY_DIR"/socks5.txt "$PROXY_DIR"/http.txt "$PROXY_DIR"/https.txt 2>/dev/null | sed 's/#.*//' | grep -c '[^[:space:]]' || true)"
 if ((proxy_count > 0)); then
-  ok "Proxies: $proxy_count in proxies/ (socks5.txt, http.txt)"
+  ok "Proxies: $proxy_count in proxies/ (socks5.txt, http.txt, https.txt)"
 else
-  echo "  note: no proxies in proxies/socks5.txt or proxies/http.txt — Librus will be called directly."
+  echo "  note: no proxies in proxies/socks5.txt, http.txt or https.txt — Librus will be called directly."
 fi
 ok "Docker, Compose and back/.env look fine"
 

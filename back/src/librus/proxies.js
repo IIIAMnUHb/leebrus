@@ -2,6 +2,8 @@
 // Pool of proxies for Librus, read from the proxies/ directory at the repository root:
 //   proxies/socks5.txt — SOCKS5 proxies
 //   proxies/http.txt   — HTTP proxies (CONNECT tunnel)
+//   proxies/https.txt  — HTTPS proxies: the same CONNECT, but the connection to the proxy is TLS
+//                        (its certificate is verified, so use the host name it was issued for)
 // One per line: host:port, host:port:user:pass, user:pass@host:port or a full URL of the
 // file's kind; empty lines and # comments are skipped. No files / empty files = direct.
 // The files are re-read every minute, so editing them needs no restart.
@@ -15,12 +17,13 @@ const path = require("node:path");
 const BENCH_MS = 5 * 60 * 1000;
 /** A proxy that refuses our login/password will not get better in 5 minutes. */
 const AUTH_BENCH_MS = 30 * 60 * 1000;
-const FILES = { "socks5.txt": "socks5", "http.txt": "http" };
-const SCHEMES = { socks5: /^socks[45]h?:$/, http: /^https?:$/ }; // old LIBRUS_PROXIES lists may hold socks4
+const FILES = { "socks5.txt": "socks5", "http.txt": "http", "https.txt": "https" };
+// old LIBRUS_PROXIES lists may hold socks4
+const SCHEMES = { socks5: /^socks[45]h?:$/, http: /^http:$/, https: /^https:$/ };
 
 /**
  * One line → proxy URL, or null when it is not a valid proxy of that kind.
- * @param kind "socks5" | "http"
+ * @param kind "socks5" | "http" | "https"
  */
 function parseLine(line, kind) {
   const s = line.replace(/#.*/, "").trim();
@@ -40,7 +43,8 @@ function parseLine(line, kind) {
   }
   try {
     const u = new URL(url);
-    if (!SCHEMES[kind].test(u.protocol) || !u.hostname || !/^\d{1,5}$/.test(u.port)) return null;
+    // The port must be written out (URL drops a default one, e.g. 443 for https: — check the text).
+    if (!SCHEMES[kind].test(u.protocol) || !u.hostname || !/:\d{1,5}\/?$/.test(url)) return null;
     return url;
   } catch {
     return null;
@@ -78,7 +82,7 @@ function loadProxyDir(dir) {
 function redact(url) {
   try {
     const u = new URL(url);
-    return `${u.protocol}//${u.hostname}:${u.port}`;
+    return `${u.protocol}//${u.hostname}:${u.port || { "https:": 443, "http:": 80 }[u.protocol] || "?"}`;
   } catch {
     return "?";
   }
@@ -123,7 +127,8 @@ class ProxyPool {
   summary() {
     return {
       socks5: this.urls.filter((u) => u.startsWith("socks")).length,
-      http: this.urls.filter((u) => u.startsWith("http")).length,
+      http: this.urls.filter((u) => u.startsWith("http:")).length,
+      https: this.urls.filter((u) => u.startsWith("https:")).length,
     };
   }
 

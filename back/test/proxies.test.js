@@ -13,18 +13,25 @@ test("proxy lines: the usual formats, the scheme taken from the file", () => {
   assert.equal(parseLine("http://u:p@proxy.example:3128  # office", "http"), "http://u:p@proxy.example:3128");
   assert.equal(parseLine("socks5h://h:1", "socks5"), "socks5h://h:1");
   assert.equal(parseLine("socks5://h:1", "http"), null); // wrong file
+  assert.equal(parseLine("proxy.example:443:u:p", "https"), "https://u:p@proxy.example:443");
+  assert.equal(parseLine("https://h:443", "http"), null); // TLS proxies go to https.txt
+  assert.equal(parseLine("http://h:80", "https"), null);
   assert.equal(parseLine("just-a-host", "http"), null);
   assert.equal(parseLine("  # comment", "http"), null);
   assert.equal(redact("http://user:secret@h:3128"), "http://h:3128");
+  assert.equal(redact("https://user:secret@h:443"), "https://h:443");
 });
 
 test("pool from a directory: both files, invalid lines by number, reload keeps the bench", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "proxies-"));
   fs.writeFileSync(path.join(dir, "socks5.txt"), "# SOCKS5\n1.1.1.1:1080\nbroken\n\n2.2.2.2:1080:u:p\n");
   fs.writeFileSync(path.join(dir, "http.txt"), "3.3.3.3:8080\n");
+  fs.writeFileSync(path.join(dir, "https.txt"), "proxy.example:443:u:p\n");
   const pool = ProxyPool.fromDir(dir, { random: () => 0 });
-  assert.deepEqual(pool.urls, ["socks5://1.1.1.1:1080", "socks5://u:p@2.2.2.2:1080", "http://3.3.3.3:8080"]);
-  assert.deepEqual(pool.summary(), { socks5: 2, http: 1 });
+  assert.deepEqual(pool.urls, ["socks5://1.1.1.1:1080", "socks5://u:p@2.2.2.2:1080", "http://3.3.3.3:8080", "https://u:p@proxy.example:443"]);
+  assert.deepEqual(pool.summary(), { socks5: 2, http: 1, https: 1 });
+  fs.rmSync(path.join(dir, "https.txt"));
+  pool.reload();
   const first = pool.reload();
   assert.equal(first.changed, false);
   assert.deepEqual(first.invalid, [{ file: "socks5.txt", line: 3 }]);
@@ -91,4 +98,57 @@ test("no more than PER_PROXY requests at a time through one proxy, for all clien
   assert.equal(results.length, 13);
   const after = await a.caller.get(`${base}/again`);
   assert.equal(after.data, "ok");
+});
+
+test("HTTPS proxy: TLS to the proxy, then CONNECT with Proxy-Authorization", async (t) => {
+  const { execFileSync } = require("node:child_process");
+  const tls = require("node:tls");
+  const http = require("node:http");
+  const net = require("node:net");
+  const { HttpsProxyAgent } = require("https-proxy-agent");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tlsproxy-"));
+  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost",
+    "-addext", "subjectAltName=DNS:localhost", "-keyout", path.join(dir, "k.pem"), "-out", path.join(dir, "c.pem")], { stdio: "ignore" });
+  const cert = fs.readFileSync(path.join(dir, "c.pem"));
+
+  const target = http.createServer((req, res) => res.end("hello through tls"));
+  await new Promise((r) => target.listen(0, r));
+  let auth = null;
+  // Minimal HTTPS proxy: TLS server that understands CONNECT.
+  const proxy = tls.createServer({ key: fs.readFileSync(path.join(dir, "k.pem")), cert }, (sock) => {
+    sock.once("data", (buf) => {
+      const head = buf.toString();
+      auth = /proxy-authorization: basic (\S+)/i.exec(head)?.[1];
+      const [host, port] = head.split(" ")[1].split(":");
+      const up = net.connect(Number(port), host, () => {
+        sock.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+        up.pipe(sock).pipe(up);
+      });
+    });
+  });
+  await new Promise((r) => proxy.listen(0, r));
+  t.after(() => (proxy.close(), target.close()));
+
+  const agent = new HttpsProxyAgent(`https://u:p%3Aq@localhost:${proxy.address().port}`, { ca: cert });
+  const body = await new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${target.address().port}/`, { agent }, (res) => {
+      let s = "";
+      res.on("data", (d) => (s += d)).on("end", () => resolve(s));
+    }).on("error", reject);
+  });
+  assert.equal(body, "hello through tls");
+  assert.equal(Buffer.from(auth, "base64").toString(), "u:p:q");
+
+  // A certificate the proxy cannot prove is refused (no silent downgrade).
+  const strict = new HttpsProxyAgent(`https://localhost:${proxy.address().port}`);
+  await assert.rejects(
+    new Promise((resolve, reject) => http.get(`http://127.0.0.1:${target.address().port}/`, { agent: strict }, resolve).on("error", reject)),
+    /self.signed|certificate/i
+  );
+
+  const { ProxiedLibrus } = require("../src/librus/client");
+  const c = new ProxiedLibrus({ proxy: "https://u:p@localhost:443" });
+  await Promise.resolve(c._callerReady).catch(() => {});
+  assert.ok(c.caller.defaults.httpsAgent instanceof HttpsProxyAgent);
+  assert.equal(c.caller.defaults.httpsAgent.proxy.protocol, "https:");
 });

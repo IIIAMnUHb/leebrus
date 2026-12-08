@@ -1,5 +1,5 @@
 "use strict";
-// librus-api, extended so that every request goes through a proxy (SOCKS5 or HTTP CONNECT).
+// librus-api, extended so that every request goes through a proxy (SOCKS5, HTTP or HTTPS CONNECT).
 //
 // Upstream builds its axios instance with axios-cookiejar-support, which refuses
 // custom http(s) agents. We override _initializeCaller() and attach cookie-aware
@@ -64,7 +64,10 @@ function limitConcurrency(instance, proxy) {
   return instance;
 }
 
-/** socks5://… → SOCKS agent, http(s)://… → HTTP CONNECT tunnel (Librus is HTTPS only). */
+/**
+ * socks5://… → SOCKS agent; http://… → HTTP CONNECT tunnel (Librus is HTTPS only);
+ * https://… → the same tunnel inside TLS to the proxy (https-proxy-agent verifies its certificate).
+ */
 const proxyAgent = (proxy, opts) =>
   /^https?:/.test(proxy) ? new HttpProxyCookieAgent(proxy, opts) : new SocksCookieAgent(proxy, opts);
 const PAGE_URL = "https://synergia.librus.pl";
